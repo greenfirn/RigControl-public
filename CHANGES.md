@@ -11,6 +11,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 ## Full-page tabs: status text under "← Overview", 2px smaller
 
 **What:** the status text in the header of the full-page tabs ( the ones with the "← Overview" button ) now sits on its own line under the button instead of after it, wraps there when long, is 12px ( was 14px ) and has no "-" in front. The header grows with it ( min 34px ). CSS only, `static/css/app.css`.
+**Spacing:** 6px under the "← Overview" button, so the line below it is not packed against it, and 4px ( was 2px ) above and below the header content. The "( N ) workers selected" line is a `.cmd-target`, not a status text, so it got the same 12px size and wrapping as the status line ( it was still 14px, level with the button ).
 **Fix:** long messages still covered "← Overview": the per tab `#...-modal .cmd-header .wdconfig-status` rules set `white-space: nowrap` ( an id rule beats the class rule ), so the text did not wrap. The status is now `display: block` with `white-space: normal !important`, the header has no max height / overflow clip, its children do not shrink, and the button sits above ( z-index ).
 **Verified:** not looked at in a browser; the `:has()` rule overrides the per tab `#...-modal .cmd-header` height rules with `!important`.
 
