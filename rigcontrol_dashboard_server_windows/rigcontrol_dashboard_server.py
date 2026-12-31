@@ -6342,8 +6342,8 @@ async def mirror_push_miners_auto() -> None:
                 for rig in targets:
                     names = container_miner_restart_names(rig)
                     if names and rig not in behind:
-                        _cv = [f"{n} up to date ( {v[rig]} )" for n, v in sorted((miner_version_check.get("seen") or {}).items()) if isinstance(v, dict) and rig in v]
-                        await push_action_notice_to_ws(f"{rig}: " + (", ".join(_cv) if _cv else "container miner version not known, not restarted") + " - [container]")
+                        if not any(isinstance(v, dict) and rig in v for v in (miner_version_check.get("seen") or {}).values()):
+                            await push_action_notice_to_ws(f"{rig}: container miner version not known, not restarted - [container]")
                     elif names:
                         await push_action_notice_to_ws(f"EXPERIMENTAL auto miner update: restarting the container miners on {rig} with sudo docker restart: {', '.join(names)} ( {behind[rig]} )", persist=True, fail=True)
                         await auto_send_watched("Auto miner update ( container miners )", [rig], "sudo docker restart " + " ".join(names), timeout=300)

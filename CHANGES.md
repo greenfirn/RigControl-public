@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Miner version output: only changes and failures, no per worker "up to date" lines
+
+**What:** Check now lists only the workers that are behind or could not be checked ( "up to date" and "no miner running" lines are gone; one "Miner versions of the workers are up to date" line when nothing is behind ). The auto miner update no longer posts "<rig>: <miner> up to date - [container]" for container workers that are not restarted; only "container miner version not known, not restarted" remains. Both servers + `static/js/app.js`.
+**Verified:** `ast.parse` of both servers, `node --check static/js/app.js`. Not run against a real check.
+**Note:** the "Auto miner update: N up to date" summary ( when some workers are installed and others skipped ) is unchanged; say if it should go too.
+
 ## CPU's and GPU's tab info panels show only their own algos
 
 **What:** When the CPU's or GPU's tab fell back to the normal info panels ( coin panels off or no coin match ), it listed every algo. The CPU's tab now lists only CPU algos ( and skips the GPU efficiency panels ), the GPU's tab lists only GPU algos. The CPU's tab shows no info panels at all when no worker is hashing a CPU algo.

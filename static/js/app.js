@@ -11253,7 +11253,9 @@ async function runMinerVersionCheck() {
         const res = await fetch(`${API}/api/miner-version-check/run`, { method: "POST" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const out = await res.json();
-        (out.report || []).forEach((r) => setActionOutput(r.text, r.state === "behind"));
+        const shown = (out.report || []).filter((r) => r.state === "behind" || r.state === "unknown");
+        shown.forEach((r) => setActionOutput(r.text, r.state === "behind"));
+        if ((out.report || []).length && !shown.length) setActionOutput("Miner versions of the workers are up to date", false);
         if (out.workers_enabled === false) {
             const tpl = out.templates || [];
             tpl.forEach((u) => setActionOutput(`miners.json: ${u.name} ${u.current || "-"} -> ${u.latest} available`, true));
