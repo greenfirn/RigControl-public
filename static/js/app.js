@@ -8420,6 +8420,7 @@ function wdOcTuneBuild() {
                 <button type="button" class="cmd-btn" id="wd-octune-fanreset" title="Put the fans back to what they were when the settings were read ( fan-curve.service and its curve, or automatic / the fixed speed when the service was not running )">Fan reset</button>
             </div>
             <div class="wdconfig-status" id="wd-octune-status"></div>
+            <div class="input-help wd-octune-note">OC tuning may not be able to make changes to some settings while a miner is actively applying them, try running the miner with watchdog or similar setting turned off / no overclock settings in flightsheet.</div>
         </div>`;
     wdOcTuneEl("wd-octune-rig").addEventListener("change", (e) => { wdOcTune.rig = e.target.value; wdOcTune.sel = null; wdOcTune.focus = null; wdOcTuneLoad(); });
     wdOcTuneEl("wd-octune-gpus").addEventListener("change", (e) => {
@@ -8528,7 +8529,7 @@ function wdOcTuneFill() {
     set("voltage", rt && g ? g.voltage : "");
     const b = wdOcTune.base[wdOcTune.rig];
     const fanTxt = b && b.fan ? `Fans: fan-curve.service ${b.fan.active ? "running" : "not running"}${b.fan.curve ? `, curve ${b.fan.curve}` : ""}. ` : "";
-    wdOcTuneStatus(b ? `Current settings of ${wdOcTune.rig} read at ${b.time}${b.gpus.length ? "" : " - no GPUs found"}. ${b.profile ? `Clock locks and voltage are taken from ${b.profile}. ` : "Clock locks and voltage cannot be read from the card and no active profile row was found. "}${fanTxt}${b.restart && b.restart.length ? `The flightsheet args also have ${b.restart.join(" ")}: a miner restart is needed to re-apply ${b.restart.length > 1 ? "these settings" : "this setting"}, Reset does not touch ${b.restart.length > 1 ? "them" : "it"}, and rigtune cannot reset a miner that is actively applying ${b.restart.length > 1 ? "them" : "it"} ( the miner puts the flag back ), so tune with ${b.restart.length > 1 ? "these flags" : "this flag"} removed from the args. ` : ""}Reset and Fan reset put these back` : "");
+    wdOcTuneStatus(b ? `Current settings of ${wdOcTune.rig} read at ${b.time}${b.gpus.length ? "" : " - no GPUs found"}. ${b.profile ? `Clock locks and voltage are taken from ${b.profile}. ` : "Clock locks and voltage cannot be read from the card and no active profile row was found. "}${fanTxt}Reset and Fan reset put these back` : "");
     if (b) wdOcTuneFanUi();
 }
 function wdOcTuneRead(force) {
@@ -8581,11 +8582,21 @@ function wdOcTuneArgsRow(block) {
         row[key] = list.join(",");
         found = true;
     }
-    // flags the tab cannot set or put back ( for example an XBAR limit ): only a miner restart applies them again
-    const restart = (Array.isArray(map.restartFlags) ? map.restartFlags : []).map((n) => { const v2 = last(n); return v2 ? `--${String(n).replace(/^-+/, "")} ${v2}` : ""; }).filter(Boolean);
-    if (restart.length) found = true;
-    row._restart = restart;
-    return found ? { miner, row, restart } : null;
+    if (row.xbar === "" && Array.isArray(map.xbarLimit)) {
+        // an absolute XBAR clock cap in MHz becomes a ratio of the locked core clock ( rigtune has no absolute cap )
+        const lim = map.xbarLimit.map((n) => last(n)).find((x) => x !== "");
+        const lock = (row.lockCore || "").split(",");
+        if (lim && lock[0] !== "") {
+            const l = lim.split(",").map((x) => (x === "*" || x === "_" ? "-" : x));
+            const out = l.map((x, i) => {
+                const c = Number(lock[i] !== undefined ? lock[i] : lock[lock.length - 1]);
+                const n = Number(x);
+                return x === "-" || !(n > 0) || !(c > 0) || n / c > 1 ? "-" : (Math.round(n / c * 100) / 100).toString();
+            });
+            if (out.some((x) => x !== "-")) { row.xbar = out.join(","); found = true; }
+        }
+    }
+    return found ? { miner, row, restart: [] } : null;
 }
 function wdOcTuneProfileRow(rig) {
     // the active overclock profile of the worker and its row for the algo the GPUs are mining: stands in for what cannot be read from the card ( locks, voltage )
@@ -26143,7 +26154,7 @@ const OC_ARGS_EXAMPLE = {
         skip: ["*"], reset: [],
     },
 };
-const OC_ARGS_HELP = 'One entry per miner ( lower case, as in the flightsheet MINER field ). Each setting is a list of flag names without the dashes: <code>lockCore</code> and <code>lockMem</code> ( MHz ), <code>coreOffset</code> and <code>memOffset</code> ( MHz ), <code>power</code> ( W ), <code>xbar</code> ( a ratio 0.5-1, or a MHz offset with <code>"xbarUnit": "mhz"</code> ), <code>voltage</code> ( core voltage offset mV ). <code>skip</code> / <code>reset</code> are the list tokens that leave a GPU alone / reset it ( see the miner\'s <code>oc_note</code> in miners.json ), <code>zeroSkips</code> the settings where 0 means skip, <code>_gpuIdFlag</code> the flag that names the GPUs the lists belong to ( srbminer <code>gpu-id</code> ), <code>restartFlags</code> flags the OC tuning tab cannot set or put back ( only a miner restart applies them ). Keys starting with _ are notes. Only add flags that mean the same as the setting: miners differ ( lock vs offset, watts vs percent, MHz vs ratio ).';
+const OC_ARGS_HELP = 'One entry per miner ( lower case, as in the flightsheet MINER field ). Each setting is a list of flag names without the dashes: <code>lockCore</code> and <code>lockMem</code> ( MHz ), <code>coreOffset</code> and <code>memOffset</code> ( MHz ), <code>power</code> ( W ), <code>xbar</code> ( a ratio 0.5-1, or a MHz offset with <code>"xbarUnit": "mhz"</code> ), <code>voltage</code> ( core voltage offset mV ). <code>skip</code> / <code>reset</code> are the list tokens that leave a GPU alone / reset it ( see the miner\'s <code>oc_note</code> in miners.json ), <code>zeroSkips</code> the settings where 0 means skip, <code>_gpuIdFlag</code> the flag that names the GPUs the lists belong to ( srbminer <code>gpu-id</code> ), <code>xbarLimit</code> flags with an absolute XBAR cap in MHz ( wildrig <code>gpu-xbar-limit</code> ), turned into a ratio of the locked core clock ( limit / core lock ). Keys starting with _ are notes. Only add flags that mean the same as the setting: miners differ ( lock vs offset, watts vs percent, MHz vs ratio ).';
 function oaStatus(text) {
     const el = document.getElementById("oc-args-status");
     if (el) el.textContent = text;
@@ -26192,7 +26203,7 @@ function oaValidate(text) {
     let obj;
     try { obj = JSON.parse(text); } catch (err) { return { ok: false, message: "Not valid JSON: " + err.message }; }
     if (!obj || typeof obj !== "object" || Array.isArray(obj) || !Object.keys(obj).length) return { ok: false, message: 'Needs an object like {"miner": { "lockCore": ["flag"] }}' };
-    const listKeys = [...OC_ARGS_SETTINGS, "skip", "reset", "zeroSkips", "restartFlags"];
+    const listKeys = [...OC_ARGS_SETTINGS, "skip", "reset", "zeroSkips", "xbarLimit"];
     const out = {};
     for (const name of Object.keys(obj)) {
         const def = obj[name];
@@ -26212,7 +26223,7 @@ function oaValidate(text) {
             }
         }
         if (def._gpuIdFlag !== undefined && typeof def._gpuIdFlag !== "string") return { ok: false, message: `${name}._gpuIdFlag needs a flag name text` };
-        if (!OC_ARGS_SETTINGS.some((k) => Array.isArray(def[k]) && def[k].length) && !(Array.isArray(def.restartFlags) && def.restartFlags.length)) return { ok: false, message: `${name} has no flags` };
+        if (!OC_ARGS_SETTINGS.some((k) => Array.isArray(def[k]) && def[k].length) && !(Array.isArray(def.xbarLimit) && def.xbarLimit.length)) return { ok: false, message: `${name} has no flags` };
         out[name.trim().toLowerCase()] = def;
     }
     return { ok: true, message: `Format ok: ${Object.keys(out).join(", ")}`, obj: out };

@@ -1,5 +1,5 @@
 {
-  "_help": "Miner flags that set the overclock themselves, read by the worker panel OC tuning tab when the active GPU flightsheet has Apply OC off. They are the flags of the oc_template / oc_optional examples in miners.json. One entry per miner name ( lower case, as in the flightsheet MINER field ). Each setting is a list of flag names without the dashes ( first one found wins ). Settings: lockCore ( MHz ), coreOffset ( MHz ), lockMem ( MHz ), memOffset ( MHz ), power ( W ), xbar ( ratio 0.5-1, or a MHz offset: set xbarUnit to mhz for flags that take MHz ), restartFlags ( flags the tab cannot set or put back, like wildrig-ng --gpu-xbar-limit: the tab only shows a note that a miner restart is needed ), voltage ( core voltage offset mV, -100 to 0 ). A value may be a comma list, one per GPU ( every miner uses a comma ). Per miner, as in the oc_note of miners.json: \"skip\" = the tokens that leave a GPU alone ( for example * or _ ), \"reset\" = the tokens that mean reset ( for example X; 0 always means 0 ), \"zeroSkips\" = settings where 0 means skip, not reset ( srbminer gpu-vddc-offset0 ). _gpuIdFlag ( srbminer ) = the flag that names the GPUs the lists belong to. Keys starting with _ are notes. Only add flags whose meaning is the same as the setting: miners differ ( lock vs offset, watts vs percent, xbar in MHz vs ratio ). Edit this file, then reload the page.",
+  "_help": "Miner flags that set the overclock themselves, read by the worker panel OC tuning tab when the active GPU flightsheet has Apply OC off. They are the flags of the oc_template / oc_optional examples in miners.json. One entry per miner name ( lower case, as in the flightsheet MINER field ). Each setting is a list of flag names without the dashes ( first one found wins ). Settings: lockCore ( MHz ), coreOffset ( MHz ), lockMem ( MHz ), memOffset ( MHz ), power ( W ), xbar ( ratio 0.5-1, or a MHz offset: set xbarUnit to mhz for flags that take MHz ), xbarLimit ( flags with an absolute XBAR cap in MHz, like wildrig-ng --gpu-xbar-limit: turned into a ratio of the locked core clock ), voltage ( core voltage offset mV, -100 to 0 ). A value may be a comma list, one per GPU ( every miner uses a comma ). Per miner, as in the oc_note of miners.json: \"skip\" = the tokens that leave a GPU alone ( for example * or _ ), \"reset\" = the tokens that mean reset ( for example X; 0 always means 0 ), \"zeroSkips\" = settings where 0 means skip, not reset ( srbminer gpu-vddc-offset0 ). _gpuIdFlag ( srbminer ) = the flag that names the GPUs the lists belong to. Keys starting with _ are notes. Only add flags whose meaning is the same as the setting: miners differ ( lock vs offset, watts vs percent, xbar in MHz vs ratio ). Edit this file, then reload the page.",
   "wildrig-multi": {
     "lockCore": [
       "gpu-core-clock"
@@ -22,7 +22,7 @@
     "reset": []
   },
   "wildrig-ng": {
-    "_note": "--gpu-xbar-offset ( MHz, negative ) is the xbar offset. --gpu-xbar-limit is an absolute cap in MHz that the tab cannot set: when it is in the flightsheet args the tab only shows a note that a miner restart is needed to re-apply it",
+    "_note": "--gpu-xbar-offset ( MHz, negative ) is the xbar offset. --gpu-xbar-limit is an absolute cap in MHz, turned into a ratio of the locked core clock ( limit / --gpu-core-clock ) when a core lock is in the args and there is no xbar offset",
     "lockCore": [
       "gpu-core-clock"
     ],
@@ -49,7 +49,7 @@
       "*"
     ],
     "reset": [],
-    "restartFlags": [
+    "xbarLimit": [
       "gpu-xbar-limit"
     ]
   },

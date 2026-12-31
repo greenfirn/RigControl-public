@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC tuning tab: XBAR limit conversion back, one fixed note instead of the restart message
+
+**What:** wildrig-ng's `--gpu-xbar-limit` ( absolute MHz cap ) is turned into a ratio of the locked core clock again ( limit / `--gpu-core-clock`, per GPU; `xbarLimit` in `oc_args.json` ), used when a core lock is in the args and there is no xbar offset. rigtune's README gives the same pair ( 2960 MHz core, limit 1780 = ratio 0.60 ). The per-flag "a miner restart is needed" message and `restartFlags` are gone. The tab now always shows one note: OC tuning may not be able to make changes to some settings while a miner is actively applying them, try running the miner with watchdog or similar setting turned off / no overclock settings in flightsheet.
+**Verified:** `node --check`; JSON loads; the args reading run in node ( `--gpu-core-clock 2960 --gpu-xbar-limit 1780` gives xbar 0.6 ). Not run: a browser.
+
 ## OC tuning tab: GPUs are a checkbox list, lists span the ticked GPUs
 
 **What:** the GPU dropdown is now a list of checkboxes ( All / None buttons ): the tuning ( Apply now, Test, Reset, Default clocks, static fans ) goes to the ticked GPUs, the first GPU is ticked by default. The table shows the settings of the GPU ticked last. A value in a box goes to every ticked GPU; a comma list ( `1500,1600,-` ) goes to the ticked GPUs in order ( ticked GPUs 1, 3, 4 get 1500, 1600, skip ), the last value carries on if the list is shorter, `-` leaves that GPU alone. A blank box is still unchanged.
