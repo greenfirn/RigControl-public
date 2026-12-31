@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Full-page tabs: status text under "← Overview", 2px smaller
+
+**What:** the status text in the header of the full-page tabs ( the ones with the "← Overview" button ) now sits on its own line under the button instead of after it, wraps there when long, is 12px ( was 14px ) and has no "-" in front. The header grows with it ( min 34px ). CSS only, `static/css/app.css`.
+**Fix:** long messages still covered "← Overview": the per tab `#...-modal .cmd-header .wdconfig-status` rules set `white-space: nowrap` ( an id rule beats the class rule ), so the text did not wrap. The status is now `display: block` with `white-space: normal !important`, the header has no max height / overflow clip, its children do not shrink, and the button sits above ( z-index ).
+**Verified:** not looked at in a browser; the `:has()` rule overrides the per tab `#...-modal .cmd-header` height rules with `!important`.
+
 ## Miner mirror sync: no "already in the cache" lines
 
 **What:** the sync posts a line only for a download that was fetched ( "downloaded, ok" ), an UNVERIFIED file or a failure. Files already in the cache are silent. The "syncing N miner downloads" and "sync done" lines stay. Both servers.

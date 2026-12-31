@@ -1,0 +1,366 @@
+# rigtune
+
+View and tune NVIDIA GPUs from the command line. Version 1.8.
+
+rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock is included as an experiment.
+
+## Contents
+
+1. [Install](#install)
+2. [Quick start](#quick-start)
+3. [Commands](#commands)
+4. [Settings](#settings)
+5. [Profile files](#profile-files)
+6. [Fan curve](#fan-curve)
+7. [Reading `fabric`](#reading-fabric)
+8. [XBAR writes (experimental)](#xbar-writes-experimental)
+9. [Health checks and exit codes](#health-checks-and-exit-codes)
+10. [Tuning a 5070 Ti for Pearl](#tuning-a-5070-ti-for-pearl)
+11. [Limits and warnings](#limits-and-warnings)
+12. [Troubleshooting](#troubleshooting)
+13. [How it works](#how-it-works)
+
+## Install
+
+You need Python 3 and the NVIDIA driver. `fabric` works on Linux only.
+
+On the rig:
+
+```bash
+sudo install -m 755 rigtune.py /usr/local/bin/rigtune
+rigtune --version
+```
+
+From Windows Command Prompt to a rig (replace `user` and `RIG_IP`):
+
+```bat
+scp C:\temp\rigtune\rigtune.py user@RIG_IP:/tmp/
+ssh -t user@RIG_IP "sudo install -m 755 /tmp/rigtune.py /usr/local/bin/rigtune && rigtune --version"
+```
+
+Reading most values works as a normal user. Changing anything needs `sudo`, and `fabric` should be run with `sudo` too.
+
+## Quick start
+
+```bash
+rigtune list                                    # one line per GPU
+rigtune show -g 0                               # everything about GPU 0
+sudo rigtune set -g 0 -n core=2960 mem=405      # dry run: checks, changes nothing
+sudo rigtune set -g 0 core=2960 mem=405         # apply
+sudo rigtune fabric -g 0                        # XBAR clock and voltages
+sudo rigtune reset -g 0                         # back to driver defaults
+```
+
+## Commands
+
+| Command | What it does | Needs sudo |
+|---|---|---|
+| `list` | One line per GPU | No |
+| `show` | All readings, plus the range each setting accepts | No |
+| `clocks` | Clock speeds the driver accepts | No |
+| `watch` | Repeats `list`; `-i` seconds between, `-c` how many | No |
+| `fabric` | XBAR clock, ratio and voltage rails (read-only) | Yes |
+| `health` | Finds lost, passed-through or driverless GPUs | Only for Xid history |
+| `xbar` | Experimental: lowers the XBAR clock | Yes |
+| `set` | Changes settings now | Yes |
+| `apply` | Applies a profile file | Yes |
+| `reset` | Clocks, offsets, power limit, fans and XBAR to defaults | Yes |
+| `fan-curve` | Runs a fan curve until stopped | Yes |
+
+Options:
+
+- `-n` on `set`, `apply` and `reset` is a dry run.
+- `--json` on `list`, `show`, `watch`, `fabric` and `health` gives machine-readable output.
+- `--force` on `set` and `apply` skips most range checks and lets the driver decide.
+- `--raw FILE` on `fabric` also saves the undecoded driver replies.
+
+### Choosing GPUs
+
+Every command takes `-g`. **Without it, the command applies to all GPUs.**
+
+| Example | Selects |
+|---|---|
+| `-g 0` | GPU 0 |
+| `-g 0,2` | GPUs 0 and 2 |
+| `-g 1-3` | GPUs 1 to 3 |
+| `-g 2b:00.0` | By PCI address |
+| `-g GPU-fbd25e49` | By the start of its UUID |
+| `-g "5070 Ti"` | Every GPU with that in its name |
+
+## Settings
+
+Use these with `set`, or in a profile file.
+
+| Setting | Values | Example |
+|---|---|---|
+| `core` | MHz, LOW-HIGH, or `auto` | `core=2960` |
+| `core-offset` | MHz, positive or negative | `core-offset=+490` |
+| `mem` | MHz, LOW-HIGH, or `auto` | `mem=405` |
+| `mem-offset` | MHz, in the driver's own units | `mem-offset=500` |
+| `power` | Watts, percent, or `default` | `power=250`, `power=90%` |
+| `fan` | Percent, or `auto` | `fan=60` |
+| `fan.0`, `fan.1` | One fan only | `fan.1=70` |
+| `temp-target` | Degrees C | `temp-target=80` |
+| `persistence` | `on` or `off` | `persistence=on` |
+| `compute` | `default`, `exclusive`, `prohibited` | `compute=default` |
+
+Before writing, rigtune checks every value against the card's limits. If one is wrong, nothing is changed on any GPU.
+
+After writing, each line shows a result:
+
+| Result | Meaning |
+|---|---|
+| `verified` | The driver read the new value back |
+| `accepted` | The driver took it, but it can't be read back. Normal for clock locks |
+| `MISMATCH` | The driver reports a different value |
+| `FAILED` | The driver refused. Later changes to that GPU are skipped |
+| `skipped` | Not supported on this card (`reset` only) |
+
+### Core offset and order
+
+A positive core offset with a locked core clock is an **undervolt**: the card runs the same clock at a lower voltage.
+
+**The offset is only safe while the clock is locked.** With a high offset and no lock, the card can boost far past stock with too little voltage. It may then hang and report that it needs a reset. This can happen for just a moment if settings are changed in the wrong order.
+
+**Changing memory with an offset active is also risky.** Moving between 405 MHz and full speed switches the card to another performance state, and the core can jump during the switch even with a lock set. With no memory lock, the card can switch by itself at any time, so **keep the memory locked while you use a high offset**.
+
+rigtune handles the order:
+
+| When | Order |
+|---|---|
+| Raising the offset | Lock the core, wait 1 second, then raise the offset |
+| Lowering the offset | Lower the offset, wait 1 second, then change the lock |
+| Changing memory with an offset active | Offset to 0, change memory, lock the core, then put the offset back, waiting 1 second between each |
+| `mem=auto` | Offset to 0 and left there, then unlock memory. Add `core-offset=` only if you know it is stable with memory unlocked |
+| `reset` | Offset to 0, wait 1 second, unlock the core, then memory, power, fans and XBAR |
+
+It refuses to raise the offset without `core=` in the same command, to lock memory to a new clock while an offset is active without `core=`, or to use `core=auto` while an offset is left on. `--force` overrides that. If `reset` can't clear the offset, it keeps the core and memory locked and says so.
+
+If you use another tool in a script, follow the same order. The safest stop script is one line:
+
+```bash
+/usr/local/bin/rigtune reset
+```
+
+## Profile files
+
+One section per GPU or group. Later sections override earlier ones.
+
+```ini
+# rig.ini
+[all]
+persistence = on
+
+[5070 Ti]
+core = 2960
+core-offset = +490
+mem = 405
+```
+
+```bash
+sudo rigtune apply -n rig.ini     # check first
+sudo rigtune apply rig.ini
+```
+
+## Fan curve
+
+Give TEMP:PERCENT points. The first sets the lowest speed, the last sets the highest, and speeds in between are worked out for you. There is no target temperature.
+
+```bash
+sudo rigtune fan-curve -g all 45:35 60:55 70:80
+```
+
+Fans speed up at once, but slow down only after a 4 degree drop (`--hysteresis` changes that). They return to automatic when you stop it with Ctrl+C or `systemctl stop`, or if a temperature can't be read. **`kill -9` skips this and leaves the fans fixed.**
+
+Don't run it alongside another fan-control service.
+
+## Reading `fabric`
+
+```
+  core       2962 MHz measured   offset +0 MHz ...
+  xbar       1780 MHz measured   offset +0 MHz ...
+  xbar/core ratio setting 0.8999 (factory 0.8999)
+  NVVDD core    target 905 mV   floor 800 (+0)   ceiling 1005
+  MSVDD fabric  target 800 mV   floor 800 (+0)   ceiling 955   <- at its floor
+```
+
+- **NVVDD** is the core voltage. **MSVDD** is the fabric voltage, which feeds XBAR.
+- **target** is the voltage the driver is asking for. It is not a sensor reading.
+- **floor** and **ceiling** are the card's limits. They differ from chip to chip.
+- **Run it while mining.** An idle card shows low clocks and floor voltages whatever is set.
+
+It can't show everything:
+
+- WildRig's `--gpu-xbar-limit` and `--gpu-msvdd-min` don't appear as settings. You only see their effect: a lower XBAR clock or MSVDD target.
+- The core offset can read +0 here even when one is set. Use `rigtune list` for that.
+- Cards older than RTX 50 may show only the measured clocks.
+
+## XBAR writes (experimental)
+
+RTX 50 on Linux only. The ratio has been tested on one real 5070 Ti (5950x-1, driver 615.71.09): 0.60 took XBAR from 2300 to 1780 MHz and saved 4.3 W with no hashrate change, and the undo worked. The offset has not been tested on a real card. For mining, WildRig's `--gpu-xbar-limit` does the same job.
+
+```bash
+sudo rigtune xbar -g 0 ratio=0.60               # preview, changes nothing
+sudo rigtune xbar -g 0 ratio=0.60 --test 30     # try for 30 seconds, then undo
+sudo rigtune xbar -g 0 ratio=0.60 --keep        # leave it on
+sudo rigtune xbar -g 0 reset                    # back to factory
+```
+
+| Setting | Accepts | Effect |
+|---|---|---|
+| `ratio` | 0.50 to the factory value | Caps XBAR at about this fraction of the core clock |
+| `offset` | -1000 to 0 MHz | Shifts the XBAR clock. Other projects report it does nothing while the core clock is locked |
+
+At 2960 MHz core, 0.60 is about 1780 MHz. A ratio above about 0.78 did nothing useful on our card, because XBAR was already below that.
+
+- **Test while mining, without `--gpu-xbar-limit`.** Otherwise the miner's limit hides the effect.
+- **It only goes down.** On an RTX 5090, other people found that raising XBAR too far gave wrong results without crashing.
+- `--test` undoes the change on Ctrl+C or `systemctl stop` too. `kill -9` or a crash skips that, so run `reset`.
+- If the driver doesn't keep the exact value, the old one is put back.
+- It refuses driver branches other than 610, 615 and 620.
+- `rigtune reset` undoes this too, along with an XBAR ratio or offset left by another miner. `rigtune xbar reset` does only the XBAR part.
+
+## Health checks and exit codes
+
+```bash
+sudo rigtune health
+sudo rigtune health --expect 1      # fail unless at least 1 GPU works
+rigtune health --json               # for scripts
+```
+
+`health` compares the PCI bus with what the NVIDIA driver offers, so it can report GPUs the driver can't see. It always checks every GPU. The PCI comparison is Linux only.
+
+| Status | Meaning | Exit code |
+|---|---|---|
+| `ok` | Working | 0 |
+| `lost` | Fell off the bus | 3 |
+| `needs reset` | The driver wants a GPU reset or reboot | 3 |
+| `not responding` | Listed, but the driver can't talk to it | 3 |
+| `not listed` | Held by the NVIDIA driver but not offered. It failed to start, or this container wasn't given it | 3 |
+| `passthrough` | Held by `vfio-pci` for a virtual machine | 4 |
+| `no driver` | No working NVIDIA driver for it | 5 |
+
+If several apply, the exit code is the most serious: 3, then 5, then 4. It is also 3 if no GPU is found at all. Use `--expect` to catch a card that vanishes from the bus completely.
+
+With `sudo`, it also shows any Xid errors since boot. Xid 79 means the GPU fell off the bus.
+
+Exit codes for every command:
+
+| Code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | Another failure, or something couldn't be read |
+| 2 | Bad setting or option; nothing was changed |
+| 3 | GPU lost, not responding or needs a reset |
+| 4 | GPU in passthrough (`health` only) |
+| 5 | Driver missing or not working |
+| 6 | Needs `sudo` |
+
+One dead GPU doesn't stop commands for the others. You get a warning, and with `-g all` the exit code is 3. If you name only working GPUs with `-g`, it stays 0.
+
+Example for a script:
+
+```bash
+rigtune health --expect 1 > /tmp/gpu-health.txt
+case $? in
+  0) ;;
+  3) echo "GPU lost on $(hostname)" ;;
+  5) echo "Driver problem on $(hostname)" ;;
+esac
+```
+
+## Tuning a 5070 Ti for Pearl
+
+Results from our rigs on 30 December 2026, using WildRig 1.0.17. Every card is a little different.
+
+WildRig flags:
+
+```
+--gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 2960 --gpu-core-offset 490 --gpu-memory-clock 405 --gpu-xbar-limit 1780
+```
+
+| Card | Before | After | Hashrate after |
+|---|---|---|---|
+| 5950x-1 (ASUS) | 185.6 W | 181.4 W | 211.2 TH/s |
+| 5950x-2 (ASUS) | 206-208 W | 194 W | 211.5 TH/s |
+| 5950x-3 (ASUS) | 207 W | 195 W | 211.3 TH/s |
+| 5950x-8 (MSI) | 218-220 W | 206 W | 211.1 TH/s |
+| **All eight** | about 1,635 W | 1,561 W | 1.69 PH/s |
+
+"Before" is +475 with no XBAR limit. 5950x-1 was measured 30 seconds apart in one run, at +475 throughout, so it is the reliable figure for XBAR alone. The other rows compare readings from different times and may overstate the saving. +490 has not had a long stability run yet. On 5950x-3 and 5950x-8 we have not confirmed that the XBAR limit is active, because WildRig showed `n/a` there.
+
+What we learned:
+
+- **Pearl doesn't need XBAR speed.** Going from about 2300 to 1780 MHz cost no hashrate.
+- **1780 is low enough.** On 5950x-1, MSVDD had already fallen from 945 mV to its 800 mV floor.
+- **`--gpu-msvdd-min 750` adds little.** On 5950x-1 it took MSVDD to 780 mV, worth an estimated 1 W or less.
+- **Offsets above +475 showed no measurable gain** on 5950x-1.
+- **3015 MHz added 4 TH/s for 14-15 W** on 5950x-1 and 5950x-2. At $0.08/kWh that was not worth it.
+- **Stopping WildRig normally cleared the XBAR limit** when we tested it. A crash or hard kill has not been tested.
+
+To test a change fairly:
+
+1. Compare a card only with itself, never with another card.
+2. Compare at the same uptime, three minutes or later. The first minute reads low on watts.
+3. Use the 60s or 15m hashrate. The 10s figure dips for a moment after each `new job`.
+4. Go back 30 MHz on the offset after a crash or an invalid share. An occasional *rejected* share is normal.
+
+### Miner in Docker
+
+If WildRig shows `n/a` for Vddc and Xbar, it may not have enough access to the driver. Check on the host while mining:
+
+```bash
+sudo rigtune fabric -g 0
+```
+
+If XBAR is still around 2300, try adding this to the container and check again:
+
+```
+--cap-add SYS_ADMIN
+```
+
+This gives the container broad power over the host. Use it only for your own miner image, **never for anything a renter can use**.
+
+## Limits and warnings
+
+- **No voltage writes.** rigtune only reads voltages. Use the miner's flags to change them.
+- **Settings don't survive a reboot or driver reload.** Apply them again at startup.
+- **The last tool to write wins.** Let either the miner or rigtune own a setting, not both.
+- **`reset` leaves some things alone:** temperature target, persistence and compute mode.
+- **`reset` can't clear every private setting.** It reports leftover voltage offsets, and SYS or video clock offsets, but doesn't change them. It can't see a limit set with WildRig's `--gpu-xbar-limit` at all. That cleared when WildRig was stopped normally, but a hard kill has not been tested. A reboot clears everything.
+- **`fabric` and `xbar` use a private driver interface.** NVIDIA doesn't document it and a driver update can break it. rigtune checks the layout and shows a `!` line if something looks wrong.
+- **Be careful with driver 621 and later.** The Windows tool mVolt+ reports that on RTX 50 cards it ignores voltage-limit changes. We haven't tested this on Linux.
+
+What has been tested:
+
+| Feature | Tested on |
+|---|---|
+| `fabric`, `reset`, core lock and unlock, `xbar ratio` | Real 5070 Ti, driver 615.71.09 |
+| Other `set` values, `apply`, `fan-curve` | Simulated driver only |
+| `xbar offset` | Simulated driver, plus replies recorded from a real 5070 Ti |
+| `health` | Simulated failures only; no real lost or passed-through GPU |
+
+Try anything not in the first row on one rig first.
+
+## Troubleshooting
+
+| Problem | Try |
+|---|---|
+| `Insufficient Permissions` | Run it with `sudo` |
+| `NVIDIA driver library not found` | Check that `nvidia-smi` works on that machine |
+| `no GPU matches '1'` | Numbering starts at 0. Run `rigtune list` |
+| `driver does not list 500 MHz` | Pick one of the choices shown, or run `rigtune clocks` |
+| Settings vanish while mining | Another tool or script reset the GPU. Restart the miner, then look for the cause |
+| `GPU lost` or exit code 3 | Run `sudo rigtune health`. Check riser, power cable and undervolt, then power-cycle |
+| "GPU requires reset" after changing clocks | Usually a high offset with no clock lock. See [Core offset and order](#core-offset-and-order) |
+| A `!` line in `fabric` | That part couldn't be read. Save it with `--raw fabric.json` |
+
+## How it works
+
+Clocks, offsets, power and fans go through NVML, NVIDIA's documented management library.
+
+`fabric` and `xbar` talk to `/dev/nvidiactl` directly, because NVML has no XBAR or voltage-rail calls. The command numbers and layouts come from work published by these MIT-licensed projects:
+
+- [LACT pull request 1158](https://github.com/ilya-zlobintsev/LACT/pull/1158)
+- [pantsoftime/LACT](https://github.com/pantsoftime/LACT)
+- [nvoc](https://github.com/martinstark/nvoc)
