@@ -8324,6 +8324,7 @@ function confWizardLeaveOk() {
 }
 function switchWorkerDetailTab(tab) {
     if (tab !== "confwizard" && !confWizardLeaveOk()) return;
+    wdBarStatusSet("");
     document.querySelectorAll("#worker-detail-tabs .worker-detail-tab").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.workerTab === tab);
     });
@@ -8391,6 +8392,8 @@ function wdSetReturnTab(tab) {
 function openWorkerDetail(rigName, fromTab) {
     const detail = document.getElementById("worker-detail");
     if (!detail) return;
+    initWorkerDetailStatusMirror();
+    wdBarStatusSet("");
     wdSetReturnTab(fromTab || "workers");
     workerDetailRig = rigName;
     wdResetState();
@@ -9602,9 +9605,31 @@ function setMinerUpdates(state) {
     minerUpdatesState = state || { updates: [] };
     renderMinerUpdatesNotice();
 }
+// the worker panel bar shows the latest status of the open worker panel ( a status text of one of its panels, or a line of the action output ) under the details
+function wdBarStatusSet(text, fail) {
+    const el = document.getElementById("worker-detail-status");
+    if (!el) return;
+    el.textContent = String(text || "").split(/\r?\n/)[0].trim();
+    el.classList.toggle("wd-bar-status-fail", !!fail);
+}
+function initWorkerDetailStatusMirror() {
+    const root = document.getElementById("worker-detail");
+    if (!root || root.dataset.statusMirror) return;
+    root.dataset.statusMirror = "1";
+    new MutationObserver((muts) => {
+        for (const m of muts) {
+            const node = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+            const st = node && node.closest ? node.closest(".wdconfig-status") : null;
+            if (!st || !root.contains(st)) continue;
+            const t = st.textContent.trim();
+            if (t) wdBarStatusSet(t, /\b(fail|failed|error)\b/i.test(t));
+        }
+    }).observe(root, { subtree: true, childList: true, characterData: true });
+}
 function prependActionOutputRow(rowEl, fail, sev) {
     const el = document.getElementById("action-output");
     if (!el || !rowEl) return;
+    if (typeof workerDetailRig !== "undefined" && workerDetailRig) wdBarStatusSet(rowEl.textContent, fail);
     flagActionOutputNew(el, fail, sev);
     const stamp = document.createElement("span");
     stamp.className = "action-output-timestamp";

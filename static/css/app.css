@@ -7952,13 +7952,26 @@ body.tabs-top .view-tabs .view-tab {
     justify-content: flex-start;
 }
 .worker-detail-bar .worker-detail-title {
-    flex: 0 1 auto;
+    flex: 0 0 100%;
     margin-left: 0;
     text-align: left;
     font-size: 12px;
     line-height: 1.3;
 }
+.worker-detail-bar .worker-detail-status {
+    flex: 0 0 100%;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.3;
+    opacity: 0.75;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.worker-detail-bar .worker-detail-status:empty { display: none; }
+.worker-detail-bar .worker-detail-status.wd-bar-status-fail { color: var(--text-danger); opacity: 1; }
 .worker-detail-bar .worker-detail-info {
+    flex: 0 0 100%;
+    min-width: 0;
     font-size: 12px;
     line-height: 1.3;
 }
@@ -12458,6 +12471,7 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .tab-status-row .wdconfig-status { display: block; font-size: 12px; font-weight: 400; color: var(--text-primary); opacity: 0.75; white-space: normal; overflow-wrap: anywhere; }
 .tab-status-row .wdconfig-status::before { content: none; }
 .tab-status-row .wdconfig-status:empty { display: none; }
+.view-tab-panel .wdconfig-status, #worker-detail .wdconfig-status { white-space: normal; overflow-wrap: anywhere; min-width: 0; }   /* long status messages wrap, wherever the status sits in a tab */
 .cmd-header.tab-header-empty { display: none !important; }
 .info-panel-border-input { width: 4.5em; cursor: text; }
 /* scheduler indicator in the worker line, before the watchdog one: accent colour, grey while paused ( SC Stop ) */

@@ -73,6 +73,21 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 **What:** the dropdown was always visible: the code adds / removes its `hidden` class per page, but the stylesheet has no general `.hidden` rule ( every element has its own ), so the class did nothing. Added `#wiz-container-pick.hidden { display: none; }` in `static/css/app.css`; the page check ( page name "Container miners" ) was already right.
 **Verified:** not looked at in a browser.
 
+## Status messages wrap in every tab
+
+**What:** the status row under "← Overview" already wrapped; now every `.wdconfig-status` inside the full-page tabs and the worker panel ( also the ones next to the buttons, e.g. the Config wizard footer ) wraps long text ( `white-space: normal`, `overflow-wrap: anywhere` ). `static/css/app.css`.
+**Verified:** not looked at in a browser, I found no remaining `nowrap` / ellipsis rule on these statuses.
+
+## Worker panel bar: status line under the details
+
+**What:** a new status line in the worker panel bar ( `#worker-detail-status`, under the name and details, 12px, 75% opacity, wraps when long, red when the text says fail / failed / error ) shows the latest status of the open worker panel: any text that a status span inside the worker panel gets ( raw config editor, Config wizard, ... ) and every line that goes to the main action output while a worker panel is open ( command replies, "Sending ... to ..." ). It is cleared when a worker panel is opened and when its tab is switched. The status next to the buttons stays as it is.
+**Verified:** `node --check static/js/app.js`. Not looked at in a browser; the MutationObserver watches `.wdconfig-status` elements under `#worker-detail`.
+
+## Worker panel bar: name on its own line, details below
+
+**What:** the worker name takes its own line under "← Overview" and the info text ( details ) is the line under the name ( were side by side ), each a full width row. `static/css/app.css`.
+**Verified:** not looked at in a browser.
+
 ## Worker panel bar: name and info text 12px like the other tabs' status line
 
 **What:** the worker name and the info text of the worker panel bar are 12px ( were 14px ), line height 1.3, the same as the status row of the other tabs. `static/css/app.css`.
