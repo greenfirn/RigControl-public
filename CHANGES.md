@@ -1,5 +1,23 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC tuning tab: GPUs are a checkbox list, lists span the ticked GPUs
+
+**What:** the GPU dropdown is now a list of checkboxes ( All / None buttons ): the tuning ( Apply now, Test, Reset, Default clocks, static fans ) goes to the ticked GPUs, the first GPU is ticked by default. The table shows the settings of the GPU ticked last. A value in a box goes to every ticked GPU; a comma list ( `1500,1600,-` ) goes to the ticked GPUs in order ( ticked GPUs 1, 3, 4 get 1500, 1600, skip ), the last value carries on if the list is shorter, `-` leaves that GPU alone. A blank box is still unchanged.
+**Verified:** `node --check`; the generated rigtune lines for ticked GPUs 1, 3, 4 with lists, a single value and `-` run in node. Not run: a browser.
+
+## OC tuning tab: first GPU chosen by default, table columns fixed
+
+**What:** the GPU selector starts on the first GPU ( All GPUs only when picked ). The table columns were squeezed by the Overclock dialog's `.oc-table` width rules ( 1 % ); the tab's table now has its own cell widths and a minimum input width of 70 px.
+**Verified:** `node --check` only, not looked at in a browser ( the screenshot showed the squeezed columns ).
+
+## Settings > Mappings: oc_args.json ( miner OC flags ) with search, Add/Edit dialog and raw text
+
+**What:** the Mappings tab got a "Miner OC flags ..." search box ( type to find a miner, pick it to open it ), an **Add/Edit miner OC flags** button and a dialog like the other mappings ( miner select, JSON text of the entry, Test, Apply, Reset to the repo default from GitHub, Delete, Close ), and an `oc_args.json` raw text box under Raw Content. The tab's Apply saves `mappings.json` and, when it was changed, `oc_args.json` ( one confirm ); Reload loads both. The dialog's Test checks the keys ( the seven settings, skip, reset, zeroSkips, restartFlags, xbarUnit, notes starting with _ ) and that a miner has at least one flag. After saving, the dashboard reads the file again, so the OC tuning tab uses the new flags at once.
+**Server ( both servers, same code ):** `GET /api/oc-args-config` and `POST /api/oc-args-config/save` for `static/config/oc_args.json`. **Pi / docker:** `oc_args.json` has its own volume line in `docker-compose.yml`, is a kept config json in `install.sh` ( kept on update, new entries added with `--all`, replaceable with `--jsons oc_args.json` and in the Update Server dialog "replace json(s)" list ) and in `scripts/compare-server-files.sh`; `step-by-step.md` mentions it.
+**Verified:** `node --check`; `bash -n install.sh`; `ast.parse` of both servers; HTML nesting; the dialog's validation run in node over every entry of `oc_args.json` ( all pass ) and some bad ones. Not run: the endpoints on a server, the dialog in a browser, `install.sh --update --all` with the new volume line.
+**Not done:** `oc_args.json` is not part of the Backups tab ( no DynamoDB table / backup target ), only a file edit like the others.
+**Note:** the first update needs `--update --all` ( the compose volume line is new ), a plain update stops with the usual "needs a new volume line" message. Windows server: restart it. Rerun `tools\make-sha256sums.bat`.
+
 ## OC tables: XBAR accepts a ratio or a MHz offset, wildrig-ng XBAR offset mapped, per miner list tokens
 
 **What:** the XBAR box ( Overclock table and OC tuning tab, header "XBAR Ratio / MHz" ) takes a ratio of the core clock ( 0.50 to the factory ratio ) **or a negative number = MHz offset** ( -1000 to -1, for example -300; an optional "mhz" suffix is ignored ), 0 = factory, `-` = leave that GPU, comma lists per GPU. A ratio runs `rigtune xbar -g <id> ratio=R --keep`, an offset `rigtune xbar -g <id> offset=-300 --keep`. The rigtune apply footer ( `apply_script_footer_rigtune`, JS default and `templates.json` ) handles both; profiles saved earlier carry the old footer and only understand ratios until they are saved again.

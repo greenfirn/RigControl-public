@@ -12487,3 +12487,9 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .wd-octune .wd-octune-table .oc-input { width: 100%; min-width: 0; box-sizing: border-box; }
 .wd-octune .wd-octune-secs { width: 60px; text-align: center; }
 .wd-octune .wd-octune-fanval { box-sizing: border-box; }
+.wd-octune .oc-table.wd-octune-table th,
+.wd-octune .oc-table.wd-octune-table td { width: auto; white-space: normal; padding: 4px 6px; vertical-align: bottom; }
+.wd-octune .oc-table.wd-octune-table th { text-align: left; }
+.wd-octune .oc-table.wd-octune-table .oc-input { min-width: 70px; }
+.wd-octune .wd-octune-gpus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.wd-octune .wd-octune-gpus .cmd-btn { padding: 2px 10px; }

@@ -8353,7 +8353,7 @@ function wdOcSend() {
     }
 }
 // ---- Worker panel: OC tuning ( apply / test / reset on one GPU or all GPUs of a worker, Linux: rigtune or py-nvtool )
-const wdOcTune = { rig: "", panelRig: "", gpu: "all", tool: "rigtune", base: {}, built: false };
+const wdOcTune = { rig: "", panelRig: "", sel: null, focus: null, tool: "rigtune", base: {}, built: false };
 let pendingOcTuneRig = null;
 function wdOcTunePanel() {
     return document.querySelector('#worker-detail .worker-detail-panel[data-worker-tab="octune"]');
@@ -8374,9 +8374,11 @@ function wdOcTuneBuild() {
             <div class="wd-toolbar">
                 <label for="wd-octune-rig">Worker</label>
                 <select class="cmd-select" id="wd-octune-rig"></select>
-                <label for="wd-octune-gpu">GPU</label>
-                <select class="cmd-select" id="wd-octune-gpu"></select>
                 <button type="button" class="cmd-btn" id="wd-octune-read" title="Read the current settings from the worker again and remember them as the values Reset puts back">Read current</button>
+            </div>
+            <div class="wd-toolbar wd-octune-gpurow">
+                <label>GPUs</label>
+                <span class="wd-octune-gpus" id="wd-octune-gpus" title="The GPUs the tuning is applied to. The table shows the settings of the GPU you ticked last"></span>
             </div>
             <div class="wd-toolbar">
                 <label for="wd-octune-tool">Tool</label>
@@ -8385,6 +8387,7 @@ function wdOcTuneBuild() {
                     <option value="py-nvtool">py-nvtool</option>
                 </select>
             </div>
+            <div class="input-help">A value goes to every ticked GPU. A comma list ( 1500,1600,- ) goes to the ticked GPUs in order, the last value carries on, - leaves that GPU alone.</div>
             <table class="oc-table wd-octune-table">
                 <thead><tr>
                     ${th("Lock Core", "Core clock lock in MHz, 0 = unlock. Blank = unchanged")}
@@ -8418,8 +8421,23 @@ function wdOcTuneBuild() {
             </div>
             <div class="wdconfig-status" id="wd-octune-status"></div>
         </div>`;
-    wdOcTuneEl("wd-octune-rig").addEventListener("change", (e) => { wdOcTune.rig = e.target.value; wdOcTune.gpu = "all"; wdOcTuneLoad(); });
-    wdOcTuneEl("wd-octune-gpu").addEventListener("change", (e) => { wdOcTune.gpu = e.target.value; wdOcTuneFill(); });
+    wdOcTuneEl("wd-octune-rig").addEventListener("change", (e) => { wdOcTune.rig = e.target.value; wdOcTune.sel = null; wdOcTune.focus = null; wdOcTuneLoad(); });
+    wdOcTuneEl("wd-octune-gpus").addEventListener("change", (e) => {
+        const cb = e.target.closest("[data-octune-gpu]");
+        if (!cb) return;
+        wdOcTune.sel = new Set([...wdOcTuneEl("wd-octune-gpus").querySelectorAll("[data-octune-gpu]:checked")].map((x) => Number(x.dataset.octuneGpu)));
+        wdOcTune.focus = cb.checked ? Number(cb.dataset.octuneGpu) : ([...wdOcTune.sel].sort((a, b) => a - b)[0] ?? null);
+        wdOcTuneFill();
+    });
+    wdOcTuneEl("wd-octune-gpus").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-octune-gpus-all]");
+        if (!b) return;
+        const all = b.dataset.octuneGpusAll === "1";
+        wdOcTune.sel = new Set(all ? wdOcTuneGpus().map((g) => g.index) : []);
+        wdOcTuneEl("wd-octune-gpus").querySelectorAll("[data-octune-gpu]").forEach((x) => { x.checked = all; });
+        if (!wdOcTune.sel.has(wdOcTune.focus)) wdOcTune.focus = [...wdOcTune.sel].sort((a, c) => a - c)[0] ?? null;
+        wdOcTuneFill();
+    });
     wdOcTuneEl("wd-octune-tool").addEventListener("change", (e) => { wdOcTune.tool = e.target.value; wdOcTuneToolUi(); });
     wdOcTuneEl("wd-octune-read").addEventListener("click", () => wdOcTuneRead(true));
     wdOcTuneEl("wd-octune-apply").addEventListener("click", () => wdOcTuneRun("apply"));
@@ -8457,7 +8475,8 @@ function wdOcTuneOpen() {
     if (!wdOcTune.rig || wdOcTune.panelRig !== workerDetailRig) {
         wdOcTune.rig = workerDetailRig || "";
         wdOcTune.panelRig = workerDetailRig || "";
-        wdOcTune.gpu = "all";
+        wdOcTune.sel = null;
+        wdOcTune.focus = null;
     }
     const rigSel = wdOcTuneEl("wd-octune-rig");
     rigSel.innerHTML = wdOcTuneRigNames().map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
@@ -8467,7 +8486,7 @@ function wdOcTuneOpen() {
     wdOcTuneLoad();
 }
 function wdOcTuneLoad() {
-    wdOcTuneGpuSelect();
+    wdOcTuneGpuList();
     wdOcTuneFill();
     if (!wdOcTune.base[wdOcTune.rig]) wdOcTuneRead(false);
 }
@@ -8475,21 +8494,29 @@ function wdOcTuneGpus() {
     const b = wdOcTune.base[wdOcTune.rig];
     return b ? b.gpus : [];
 }
-function wdOcTuneGpuSelect() {
-    const sel = wdOcTuneEl("wd-octune-gpu");
-    if (!sel) return;
+function wdOcTuneGpuList() {
+    const box = wdOcTuneEl("wd-octune-gpus");
+    if (!box) return;
     const gpus = wdOcTuneGpus();
-    sel.innerHTML = `<option value="all">All GPUs</option>` + gpus.map((g) => `<option value="${g.index}">GPU ${g.index}${g.name ? " - " + escapeHtml(g.name) : ""}</option>`).join("");
-    sel.value = gpus.some((g) => String(g.index) === String(wdOcTune.gpu)) ? String(wdOcTune.gpu) : "all";
-    wdOcTune.gpu = sel.value;
+    // the first GPU is ticked by default
+    let sel = new Set([...(wdOcTune.sel || [])].filter((i) => gpus.some((g) => g.index === i)));
+    if (!sel.size && gpus.length) sel = new Set([gpus[0].index]);
+    wdOcTune.sel = sel;
+    if (!sel.has(wdOcTune.focus)) wdOcTune.focus = [...sel].sort((a, c) => a - c)[0] ?? null;
+    box.innerHTML = gpus.map((g) => `<label class="checkbox-label"><input type="checkbox" data-octune-gpu="${g.index}"${sel.has(g.index) ? " checked" : ""} /><span class="checkbox-text">GPU ${g.index}${g.name ? " - " + escapeHtml(g.name) : ""}</span></label>`).join("")
+        + (gpus.length > 1 ? `<button type="button" class="cmd-btn" data-octune-gpus-all="1">All</button><button type="button" class="cmd-btn" data-octune-gpus-all="0">None</button>` : "");
 }
 function wdOcTuneTargets() {
-    const gpus = wdOcTuneGpus();
-    return wdOcTune.gpu === "all" ? gpus : gpus.filter((g) => String(g.index) === String(wdOcTune.gpu));
+    const sel = wdOcTune.sel || new Set();
+    return wdOcTuneGpus().filter((g) => sel.has(g.index)).sort((a, c) => a.index - c.index);
+}
+function wdOcTuneWhat() {
+    const t = wdOcTuneTargets();
+    return t.length && t.length === wdOcTuneGpus().length ? "all GPUs" : `GPU ${t.map((g) => g.index).join(",")}`;
 }
 function wdOcTuneFill() {
     const set = (f, v) => { const el = document.querySelector(`[data-octune="${f}"]`); if (el) el.value = v === null || v === undefined ? "" : String(v); };
-    const g = wdOcTuneTargets()[0];
+    const g = wdOcTuneGpus().find((x) => x.index === wdOcTune.focus) || wdOcTuneTargets()[0];
     const rt = wdOcTune.tool === "rigtune";
     set("lockCore", g ? g.lockCore : "");
     set("coreOffset", g ? g.coreOffset : "");
@@ -8657,28 +8684,44 @@ function wdOcTuneHandleRead(r) {
         }
     });
     wdOcTune.base[rig] = { time: new Date().toLocaleTimeString(), gpus, fan, restart: pr && pr.restart ? pr.restart : [], profile: pr ? (pr.args ? pr.name : `the active overclock profile ${pr.name} ( algo ${pr.algo} )`) : "" };
-    if (rig === wdOcTune.rig) { wdOcTuneGpuSelect(); wdOcTuneFill(); }
+    if (rig === wdOcTune.rig) { wdOcTuneGpuList(); wdOcTuneFill(); }
 }
 function wdOcTuneValues() {
+    // every box becomes a list of tokens ( [] = blank ): one token for all ticked GPUs, or one per GPU in order, - = leave that GPU alone
     const out = {};
     const spec = { lockCore: [0, 5000, "Lock Core"], coreOffset: [-1000, 1000, "Core Offset"], lockMem: [0, 30000, "Lock Mem"], memOffset: [-5000, 10000, "Mem Offset"], power: [0, 2000, "Power Limit W"], xbar: [-1000, 1, "XBAR"], voltage: [-100, 0, "Voltage mV"] };
     for (const [k, [lo, hi, label]] of Object.entries(spec)) {
-        const v = (document.querySelector(`[data-octune="${k}"]`)?.value || "").trim();
-        if (v === "") { out[k] = ""; continue; }
-        if (k === "xbar") {
-            if (!ocXbarTokenOk(v) || v === "-") { alert(`XBAR: "${v}" is not a ratio ( 0.50 to 1 ) or a MHz offset ( -1000 to -1 ), 0 = factory`); return null; }
-            out[k] = Number(v.replace(/mhz$/i, ""));
-            continue;
+        const v = (document.querySelector(`[data-octune="${k}"]`)?.value || "").replace(/\s+/g, "");
+        if (v === "") { out[k] = []; continue; }
+        const toks = v.split(",").map((t) => (t === "" || t === "*" || t === "_" ? "-" : t));
+        for (const t of toks) {
+            if (t === "-") continue;
+            if (k === "xbar") {
+                if (!ocXbarTokenOk(t)) { alert(`XBAR: "${t}" is not a ratio ( 0.50 to 1 ) or a MHz offset ( -1000 to -1 ), 0 = factory`); return null; }
+            } else if (Number.isNaN(Number(t)) || Number(t) < lo || Number(t) > hi) {
+                alert(`${label}: "${t}" is not a number from ${lo} to ${hi}`);
+                return null;
+            }
         }
-        if (Number.isNaN(Number(v)) || Number(v) < lo || Number(v) > hi) { alert(`${label}: "${v}" is not a number from ${lo} to ${hi}`); return null; }
-        out[k] = Number(v);
+        out[k] = toks;
     }
     return out;
 }
-function wdOcTuneApplyLines(tool, gpus, v) {
+function wdOcTuneValueFor(vl, i) {
+    const o = {};
+    for (const k of Object.keys(vl)) {
+        const toks = vl[k];
+        if (!toks.length) { o[k] = ""; continue; }
+        const t = toks[i] !== undefined ? toks[i] : toks[toks.length - 1];
+        o[k] = t === "-" ? "" : Number(String(t).replace(/mhz$/i, ""));
+    }
+    return o;
+}
+function wdOcTuneApplyLines(tool, gpus, vl) {
     const L = [];
-    gpus.forEach((g) => {
+    gpus.forEach((g, gi) => {
         const id = g.index;
+        const v = wdOcTuneValueFor(vl, gi);
         if (tool === "rigtune") {
             if (v.voltage !== "") L.push(`rigtune voltage -g ${id} reset`, "sleep 1");
             const a = [];
@@ -8733,11 +8776,11 @@ function wdOcTuneDefaultLines(tool, gpus) {
 function wdOcTuneRun(kind) {
     if (!wdOcTune.rig || viewOnlyMode) return;
     const gpus = wdOcTuneTargets();
-    if (!gpus.length) { alert("The GPUs of this worker have not been read yet - click Read current"); return; }
+    if (!gpus.length) { alert("No GPU is ticked, or the GPUs of this worker have not been read yet - click Read current"); return; }
     const tool = wdOcTune.tool;
     let lines = [];
     let label = "";
-    const what = wdOcTune.gpu === "all" ? "all GPUs" : `GPU ${wdOcTune.gpu}`;
+    const what = wdOcTuneWhat();
     let secs = 0;
     if (kind === "apply" || kind === "test") {
         const v = wdOcTuneValues();
@@ -8784,7 +8827,7 @@ function wdOcTuneFanRun(kind) {
     if (!b) { alert("The worker has not been read yet - click Read current"); return; }
     const tool = wdOcTune.tool;
     const gpus = wdOcTuneTargets();
-    const what = wdOcTune.gpu === "all" ? "all GPUs" : `GPU ${wdOcTune.gpu}`;
+    const what = wdOcTuneWhat();
     const pre = `command -v ${tool} >/dev/null 2>&1 || { echo "${tool} is not installed on this worker"; exit 1; }\n`;
     let lines, label;
     if (kind === "apply") {
@@ -13054,6 +13097,7 @@ function switchSettingsMainTab(tabName) {
         if (rawEl && !rawEl.dataset.loaded) {
             rawEl.dataset.loaded = "1";
             loadMappingsConfigTab();
+            loadOcArgsConfig();
         }
     }
     document.getElementById("settings-tabs-frame")?.classList.toggle("backups-framed", tabName === "backups" || tabName === "server" || tabName === "updates" || tabName === "minerversions" || tabName === "githubtoken");
@@ -24379,7 +24423,14 @@ function initMinerPickSearch() {
         () => Object.keys(templatesCurrentKnownMiners()).sort((a, b) => a.localeCompare(b)).map((n) => ({ value: n, label: n })),
         (name) => openTemplatesMinerModal(name));
 }
+function initOcArgsPickSearch() {
+    initPickSearch("ocargs-pick-search", "ocargs-pick-list", () => {
+        const cfg = oaCfg(false);
+        return oaMiners(cfg).map((n) => ({ value: n, label: n }));
+    }, (name) => oaOpen(name));
+}
 function initMappingPickSearch() {
+    initOcArgsPickSearch();
     [["algocoin", "algocoin-pick"], ["poolhint", "poolhint-pick"]].forEach(([kind, id]) => {
         initPickSearch(id + "-search", id + "-list", () => {
             const cfg = tcCfg(false);
@@ -26083,6 +26134,198 @@ function scrollMappingsPage(toBottom) {
     }
     window.scrollTo(0, toBottom ? document.documentElement.scrollHeight : 0);
 }
+const OC_ARGS_REPO_DEFAULT_URL = "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/static/config/oc_args.json";
+let ocArgsLoadedText = null;
+const OC_ARGS_SETTINGS = ["lockCore", "coreOffset", "lockMem", "memOffset", "power", "xbar", "voltage"];
+const OC_ARGS_EXAMPLE = {
+    "my-miner": {
+        lockCore: ["lock-core-flag"], coreOffset: ["core-offset-flag"], lockMem: ["lock-mem-flag"], memOffset: ["mem-offset-flag"], power: ["power-limit-flag"],
+        skip: ["*"], reset: [],
+    },
+};
+const OC_ARGS_HELP = 'One entry per miner ( lower case, as in the flightsheet MINER field ). Each setting is a list of flag names without the dashes: <code>lockCore</code> and <code>lockMem</code> ( MHz ), <code>coreOffset</code> and <code>memOffset</code> ( MHz ), <code>power</code> ( W ), <code>xbar</code> ( a ratio 0.5-1, or a MHz offset with <code>"xbarUnit": "mhz"</code> ), <code>voltage</code> ( core voltage offset mV ). <code>skip</code> / <code>reset</code> are the list tokens that leave a GPU alone / reset it ( see the miner\'s <code>oc_note</code> in miners.json ), <code>zeroSkips</code> the settings where 0 means skip, <code>_gpuIdFlag</code> the flag that names the GPUs the lists belong to ( srbminer <code>gpu-id</code> ), <code>restartFlags</code> flags the OC tuning tab cannot set or put back ( only a miner restart applies them ). Keys starting with _ are notes. Only add flags that mean the same as the setting: miners differ ( lock vs offset, watts vs percent, MHz vs ratio ).';
+function oaStatus(text) {
+    const el = document.getElementById("oc-args-status");
+    if (el) el.textContent = text;
+}
+function oaCfg(showAlert) {
+    try {
+        const o = JSON.parse(document.getElementById("oc-args-config-raw")?.value || "");
+        if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("the top level must be an object");
+        return o;
+    } catch (err) {
+        if (showAlert) alert("The oc_args.json text below is not valid JSON, fix it first: " + err.message);
+        return null;
+    }
+}
+function oaMiners(cfg) {
+    return Object.keys(cfg || {}).filter((k) => !k.startsWith("_") && cfg[k] && typeof cfg[k] === "object").sort((a, b) => a.localeCompare(b));
+}
+function oaPopulate(selectKey) {
+    const sel = document.getElementById("oc-args-select");
+    if (!sel) return;
+    const cfg = oaCfg(false);
+    sel.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "New miner ( example )";
+    sel.appendChild(first);
+    oaMiners(cfg).forEach((k) => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = k;
+        sel.appendChild(opt);
+    });
+    sel.value = selectKey && [...sel.options].some((o) => o.value === selectKey) ? selectKey : "";
+    oaOnSelect();
+}
+function oaOnSelect() {
+    const sel = document.getElementById("oc-args-select");
+    const ta = document.getElementById("oc-args-text");
+    if (!sel || !ta) return;
+    const cfg = oaCfg(false);
+    const name = sel.value;
+    ta.value = JSON.stringify(name && cfg && cfg[name] ? { [name]: cfg[name] } : OC_ARGS_EXAMPLE, null, 4);
+    oaStatus(name ? `Loaded "${name}"` : "");
+}
+function oaValidate(text) {
+    let obj;
+    try { obj = JSON.parse(text); } catch (err) { return { ok: false, message: "Not valid JSON: " + err.message }; }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj) || !Object.keys(obj).length) return { ok: false, message: 'Needs an object like {"miner": { "lockCore": ["flag"] }}' };
+    const listKeys = [...OC_ARGS_SETTINGS, "skip", "reset", "zeroSkips", "restartFlags"];
+    const out = {};
+    for (const name of Object.keys(obj)) {
+        const def = obj[name];
+        if (!name.trim() || name.startsWith("_")) return { ok: false, message: `"${name}" is not a miner name` };
+        if (!def || typeof def !== "object" || Array.isArray(def)) return { ok: false, message: `"${name}" needs an object of settings` };
+        for (const k of Object.keys(def)) {
+            if (k.startsWith("_")) continue;
+            if (listKeys.includes(k)) {
+                if (!Array.isArray(def[k]) || def[k].some((x) => typeof x !== "string")) return { ok: false, message: `${name}.${k} needs a list of texts` };
+                if (k === "zeroSkips" && def[k].some((x) => !OC_ARGS_SETTINGS.includes(x))) return { ok: false, message: `${name}.zeroSkips can only name: ${OC_ARGS_SETTINGS.join(", ")}` };
+            } else if (k === "xbarUnit") {
+                if (def[k] !== "ratio" && def[k] !== "mhz") return { ok: false, message: `${name}.xbarUnit must be "ratio" or "mhz"` };
+            } else if (k === "_gpuIdFlag" || k === "gpuIdFlag") {
+                return { ok: false, message: `${name}: use the key _gpuIdFlag with a flag name text` };
+            } else {
+                return { ok: false, message: `${name}: unknown key "${k}" ( settings: ${listKeys.join(", ")}, xbarUnit; notes start with _ )` };
+            }
+        }
+        if (def._gpuIdFlag !== undefined && typeof def._gpuIdFlag !== "string") return { ok: false, message: `${name}._gpuIdFlag needs a flag name text` };
+        if (!OC_ARGS_SETTINGS.some((k) => Array.isArray(def[k]) && def[k].length) && !(Array.isArray(def.restartFlags) && def.restartFlags.length)) return { ok: false, message: `${name} has no flags` };
+        out[name.trim().toLowerCase()] = def;
+    }
+    return { ok: true, message: `Format ok: ${Object.keys(out).join(", ")}`, obj: out };
+}
+function oaTest() {
+    const res = oaValidate(document.getElementById("oc-args-text")?.value || "");
+    oaStatus(res.message);
+    return res;
+}
+function oaWrite(cfg, msg) {
+    const rawEl = document.getElementById("oc-args-config-raw");
+    rawEl.value = JSON.stringify(cfg, null, 2);
+    resizeOcArgsConfigRaw();
+    const statusEl = document.getElementById("mappings-config-status");
+    if (statusEl) statusEl.textContent = msg + " in oc_args.json below, not saved yet - press Apply to save it on the server";
+}
+function oaApply() {
+    const res = oaTest();
+    if (!res.ok) return;
+    const cfg = oaCfg(true);
+    if (!cfg) return;
+    const clash = Object.keys(res.obj).filter((k) => cfg[k] !== undefined);
+    if (clash.length && !confirm("Replace the existing miner(s): " + clash.join(", ") + "?")) return;
+    Object.assign(cfg, res.obj);
+    oaWrite(cfg, "Miner flags added");
+    const names = Object.keys(res.obj);
+    oaPopulate(names.length === 1 ? names[0] : "");
+    oaStatus(`Applied: ${names.join(", ")} ( not saved on the server yet )`);
+}
+function oaDelete() {
+    const sel = document.getElementById("oc-args-select");
+    const name = sel ? sel.value : "";
+    if (!name) { oaStatus("Pick a miner to delete"); return; }
+    const cfg = oaCfg(true);
+    if (!cfg) return;
+    if (!confirm(`Remove "${name}" from the oc_args.json text? ( press Apply in the tab to save it on the server )`)) return;
+    delete cfg[name];
+    oaWrite(cfg, `"${name}" removed`);
+    oaPopulate("");
+    oaStatus(`Removed "${name}"`);
+}
+async function oaReset() {
+    const sel = document.getElementById("oc-args-select");
+    const ta = document.getElementById("oc-args-text");
+    const name = sel ? sel.value : "";
+    if (!name || !ta) { oaOnSelect(); return; }
+    oaStatus("Loading the repo default from GitHub...");
+    try {
+        const res = await fetch(OC_ARGS_REPO_DEFAULT_URL, { cache: "no-cache" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const repo = await res.json();
+        if (!repo || !repo[name]) { oaOnSelect(); oaStatus(`"${name}" is not in the repo defaults, reloaded as it is now`); return; }
+        ta.value = JSON.stringify({ [name]: repo[name] }, null, 4);
+        oaStatus(`"${name}" set to the repo default, press Apply to use it`);
+    } catch (err) {
+        oaStatus("Could not load the repo default from GitHub ( " + err.message + " )");
+    }
+}
+function oaOpen(key) {
+    const helpEl = document.getElementById("oc-args-help");
+    if (helpEl) helpEl.innerHTML = OC_ARGS_HELP;
+    oaPopulate(typeof key === "string" ? key : "");
+    document.getElementById("oc-args-modal")?.classList.remove("hidden");
+}
+function oaClose() {
+    document.getElementById("oc-args-modal")?.classList.add("hidden");
+}
+function resizeOcArgsConfigRaw() {
+    autoGrowTextareaKeepScroll(document.getElementById("oc-args-config-raw"));
+}
+function loadOcArgsConfig() {
+    const rawEl = document.getElementById("oc-args-config-raw");
+    return fetch(`${API}/api/oc-args-config`)
+        .then((res) => {
+            if (res.ok) return res.json();
+            return fetch(`./static/config/oc_args.json?_=${Date.now()}`).then((r2) => {
+                if (!r2.ok) throw new Error(`HTTP ${res.status}`);
+                return r2.text().then((content) => ({ content }));
+            });
+        })
+        .then((data) => {
+            if (rawEl) rawEl.value = data.content ?? "";
+            ocArgsLoadedText = rawEl ? rawEl.value : null;
+            resizeOcArgsConfigRaw();
+        })
+        .catch((err) => { console.error("Failed to load oc_args.json", err); });
+}
+function ocArgsChanged() {
+    const rawEl = document.getElementById("oc-args-config-raw");
+    return !!rawEl && ocArgsLoadedText !== null && rawEl.value !== ocArgsLoadedText;
+}
+function ocArgsValidateRaw() {
+    // returns an error text, or "" when the oc_args.json text is fine
+    const rawEl = document.getElementById("oc-args-config-raw");
+    let o;
+    try { o = JSON.parse(rawEl?.value || ""); } catch (err) { return `oc_args.json is not valid JSON: ${err.message}`; }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return "oc_args.json: the top level must be an object";
+    const bad = Object.keys(o).filter((k) => !k.startsWith("_") && (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])));
+    return bad.length ? `oc_args.json: ${bad.join(", ")} must be an object` : "";
+}
+function ocArgsSaveIfChanged() {
+    if (!ocArgsChanged()) return Promise.resolve();
+    const content = document.getElementById("oc-args-config-raw").value;
+    return fetch(`${API}/api/oc-args-config/save`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+    }).then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(`oc_args.json: ${data.detail || "HTTP " + res.status}`);
+        ocArgsLoadedText = content;
+    });
+}
 function loadMappingsConfigTab() {
     const rawEl = document.getElementById("mappings-config-raw");
     const statusEl = document.getElementById("mappings-config-status");
@@ -26131,8 +26374,14 @@ function applyMappingsConfig() {
         alert(msg);
         return;
     }
+    const ocErr = ocArgsValidateRaw();
+    if (ocErr) {
+        if (statusEl) statusEl.textContent = ocErr;
+        alert(ocErr);
+        return;
+    }
     if (statusEl) statusEl.textContent = "JSON OK";
-    if (!confirm("Save this content to mappings.json on the server? This affects every dashboard, not just this one.")) return;
+    if (!confirm(`Save this content to mappings.json${ocArgsChanged() ? " and the changed oc_args.json" : ""} on the server? This affects every dashboard, not just this one.`)) return;
     if (statusEl) statusEl.textContent = "Saving…";
     fetch(`${API}/api/mappings-config/save`, {
         method: "POST",
@@ -26144,6 +26393,7 @@ function applyMappingsConfig() {
             if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
             return data;
         })
+        .then(() => ocArgsSaveIfChanged())
         .then(() => {
             if (statusEl) statusEl.textContent = "Saved - reloading into this dashboard...";
             return loadTemplatesConfig();
@@ -28974,7 +29224,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("templates-config-raw")?.addEventListener("input", resizeTemplatesConfigRaw);
     document.getElementById("miners-config-raw")?.addEventListener("input", resizeMinersConfigRaw);
     document.getElementById("mappings-config-raw")?.addEventListener("input", resizeMappingsConfigRaw);
-    document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); });
+    document.getElementById("btn-mappings-config-reload")?.addEventListener("click", () => { loadMappingsConfigTab(); loadOcArgsConfig(); });
+    document.getElementById("oc-args-config-raw")?.addEventListener("input", resizeOcArgsConfigRaw);
+    document.getElementById("btn-templates-add-ocargs")?.addEventListener("click", () => oaOpen());
+    document.getElementById("oc-args-select")?.addEventListener("change", oaOnSelect);
+    document.getElementById("btn-oc-args-test")?.addEventListener("click", oaTest);
+    document.getElementById("btn-oc-args-apply")?.addEventListener("click", oaApply);
+    document.getElementById("btn-oc-args-reset")?.addEventListener("click", oaReset);
+    document.getElementById("btn-oc-args-delete")?.addEventListener("click", oaDelete);
+    document.getElementById("btn-oc-args-close")?.addEventListener("click", oaClose);
+    document.getElementById("btn-oc-args-close-x")?.addEventListener("click", oaClose);
     document.getElementById("btn-mappings-config-apply")?.addEventListener("click", applyMappingsConfig);
     document.getElementById("btn-mappings-scroll-top")?.addEventListener("click", () => scrollMappingsPage(false));
     document.getElementById("btn-mappings-scroll-bottom")?.addEventListener("click", () => scrollMappingsPage(true));

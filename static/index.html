@@ -912,6 +912,31 @@
             </div>
         </div>
     </div>
+    <div id="oc-args-modal" class="cmd-modal hidden">
+        <div class="cmd-dialog templates-miner-dialog">
+            <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
+            <div class="cmd-header">
+                <span id="oc-args-title">Add/Edit miner OC flags</span>
+                <span id="oc-args-status" class="wdconfig-status"></span>
+                <button type="button" class="cmd-header-close" id="btn-oc-args-close-x" title="Close">&#10005;</button>
+            </div>
+            <div class="cmd-body">
+                <div class="settings-row-horizontal templates-miner-select-row">
+                    <label for="oc-args-select">Miner</label>
+                    <select id="oc-args-select" class="cmd-select" title="Pick a miner to load its OC flags into the box below for editing, or New for an example"></select>
+                </div>
+                <div class="input-help" id="oc-args-help"></div>
+                <textarea id="oc-args-text" class="fs-pools-textarea templates-miner-text templates-coins-text" spellcheck="false"></textarea>
+            </div>
+            <div class="cmd-footer">
+                <button class="cmd-btn secondary" id="btn-oc-args-test" title="Check that this is valid JSON in the right format">Test</button>
+                <button class="cmd-btn send-it" id="btn-oc-args-apply" title="Add this to the oc_args.json text, an existing miner with the same name is replaced">Apply</button>
+                <button class="cmd-btn secondary" id="btn-oc-args-reset" title="Set the picked miner back to the default shipped in the RigControl repo ( loaded from GitHub ), discarding the edits in the box. New: the example">Reset</button>
+                <button class="cmd-btn danger" id="btn-oc-args-delete" title="Remove the picked miner from the oc_args.json text">Delete</button>
+                <button class="cmd-btn cancel" id="btn-oc-args-close">Close</button>
+            </div>
+        </div>
+    </div>
     <div id="coins-add-modal" class="cmd-modal hidden">
         <div class="cmd-dialog templates-miner-dialog">
             <div class="dialog-resize-handle-corner" title="Drag to resize width and height"></div>
@@ -1131,6 +1156,7 @@
                             <label class="update-server-row"><input type="checkbox" class="update-server-json" value="coins.json"><span>coins.json</span></label>
                             <label class="update-server-row"><input type="checkbox" class="update-server-json" value="mappings.json"><span>mappings.json</span></label>
                             <label class="update-server-row"><input type="checkbox" class="update-server-json" value="miners.json"><span>miners.json</span></label>
+                            <label class="update-server-row"><input type="checkbox" class="update-server-json" value="oc_args.json"><span>oc_args.json</span></label>
                             <label class="update-server-row"><input type="checkbox" class="update-server-json" value="profitability.json"><span>profitability.json</span></label>
                             <label class="update-server-row"><input type="checkbox" class="update-server-json" value="templates.json"><span>templates.json</span></label>
                         </div>
@@ -4400,6 +4426,11 @@
                         <div class="conf-opt-list hidden" id="poolhint-pick-list"></div>
                     </div>
                     <button class="cmd-btn secondary" id="btn-templates-add-poolhint" title="Add, edit or delete pool name to coin hints ( flightsheet_derivation.pool_coin_hints ) in the mappings.json text below">Add/Edit pool coin hint</button>
+                    <div class="conf-opt-combo miner-pick-combo">
+                        <input type="text" id="ocargs-pick-search" class="conf-opt-input" placeholder="Miner OC flags ..." autocomplete="off" spellcheck="false" title="Type to search the miners, pick one to open its OC flags in the dialog">
+                        <div class="conf-opt-list hidden" id="ocargs-pick-list"></div>
+                    </div>
+                    <button class="cmd-btn secondary" id="btn-templates-add-ocargs" title="Add, edit or delete the overclock flags of a miner ( oc_args.json ): which flag sets the core lock, offsets, power limit, XBAR or voltage. The worker panel OC tuning tab reads them from the flightsheet args">Add/Edit miner OC flags</button>
                 </div>
                 <div class="coins-raw-sep" data-raw-group="mappings-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the JSON">
                     <span class="coins-raw-line"></span>
@@ -4416,6 +4447,15 @@
                         class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
                         spellcheck="false"
                         placeholder="Loading mappings.json..."
+                    ></textarea>
+                </div>
+                <div class="wdconfig-raw-section">
+                    <label for="oc-args-config-raw" class="fs-raw-label">oc_args.json</label>
+                    <textarea
+                        id="oc-args-config-raw"
+                        class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea"
+                        spellcheck="false"
+                        placeholder="Loading oc_args.json..."
                     ></textarea>
                 </div>
                 </div>

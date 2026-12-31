@@ -24,7 +24,7 @@
 #               rigcontrol_config.json, your values are kept, a backup of each is made
 # --themes      with --update: copy the themes folder (a lot of files, so it is not part of a plain update or --all). on its own (--update --themes) only the
 #               theme files are copied, nothing is rebuilt or restarted; together with --all, --caddy or --mos it is part of that update
-# --jsons       with --update: comma separated list of json files in static/config ( coins.json,miners.json,mappings.json,profitability.json,templates.json ):
+# --jsons       with --update: comma separated list of json files in static/config ( coins.json,miners.json,mappings.json,oc_args.json,profitability.json,templates.json ):
 #               each one on the server is replaced with the version from the repo ( your own entries in it are lost, the old file is kept in json-backups/ ). works with a plain update
 # --caddy       with --update: also replace caddy/Caddyfile with the new one (your allowed networks are kept, backup made) and recreate caddy
 # --mos         with --update: also replace mosquitto/config/mosquitto.conf with the new one (your require_certificate setting is kept, backup made) and recreate mosquitto
@@ -59,7 +59,7 @@ usage: new install:  sudo bash install.sh --ip <server ip> [--pass <mqtt passwor
                 options are added to yours, your existing values are kept, a backup of each is kept as <file>.bak-<date>
   --themes      with --update: copy the themes folder (a lot of files, so it is not part of a plain update or --all); on its own
                 (--update --themes) only the theme files are copied, nothing is restarted
-  --jsons       with --update: comma separated list of json files in static/config (coins.json, miners.json, mappings.json,
+  --jsons       with --update: comma separated list of json files in static/config (coins.json, miners.json, mappings.json, oc_args.json,
                 profitability.json, templates.json): each one on the server is replaced with the repo version, your own entries in
                 it are lost, the old file is kept in json-backups/
   --caddy       with --update: also replace caddy/Caddyfile with the new one (your allowed networks are kept) and recreate caddy,
@@ -132,8 +132,8 @@ if [ -n "$JSONS" ]; then
         [ -n "$j" ] || continue
         case "$j" in *.json) ;; *) j="$j.json" ;; esac
         case "$j" in
-            coins.json|miners.json|mappings.json|profitability.json|templates.json) case " $JSON_LIST " in *" $j "*) ;; *) JSON_LIST="${JSON_LIST:+$JSON_LIST }$j" ;; esac ;;
-            *) errors+=("--jsons '$j' is not one of: coins.json, miners.json, mappings.json, profitability.json, templates.json") ;;
+            coins.json|miners.json|mappings.json|oc_args.json|profitability.json|templates.json) case " $JSON_LIST " in *" $j "*) ;; *) JSON_LIST="${JSON_LIST:+$JSON_LIST }$j" ;; esac ;;
+            *) errors+=("--jsons '$j' is not one of: coins.json, miners.json, mappings.json, oc_args.json, profitability.json, templates.json") ;;
         esac
     done
     [ -n "$JSON_LIST" ] || [ ${#errors[@]} -gt 0 ] || errors+=("--jsons needs at least one file name")
@@ -387,7 +387,7 @@ if [ "$FAST" -eq 0 ]; then
 fi
 [ -d "$SRV" ] && [ -d "$TOP/static" ] || die "the download does not contain the server files"
 
-CFG_JSONS="coins.json miners.json mappings.json profitability.json"
+CFG_JSONS="coins.json miners.json mappings.json oc_args.json profitability.json"
 replace_jsons() {   # --jsons: the files named are put back to the repo version ( written over the existing file, so a container that has it mounted sees it ). the old one is kept in json-backups/
     [ -n "$JSON_LIST" ] || return 0
     local j src dst
@@ -410,7 +410,7 @@ copy_code() {   # program, web page files, themes, compose file, scripts and gui
     TPL="$DIR/rigcontrol-ws/static/config/templates.json"; TPL_KEEP=""
     if [ "$MODE" = "update" ] && [ -f "$TPL" ]; then TPL_KEEP="$TMP/templates.keep.json"; cp -p "$TPL" "$TPL_KEEP"; fi   # templates.json is yours, only --all merges new options into it
     local cj
-    for cj in $CFG_JSONS; do   # coins.json, miners.json, mappings.json and profitability.json are yours too, only --all adds new entries / keys
+    for cj in $CFG_JSONS; do   # coins.json, miners.json, mappings.json, oc_args.json and profitability.json are yours too, only --all adds new entries / keys
         if [ "$MODE" = "update" ] && [ -f "$DIR/rigcontrol-ws/static/config/$cj" ]; then cp -p "$DIR/rigcontrol-ws/static/config/$cj" "$TMP/$cj.keep"; fi
     done
     if [ "$MODE" = "update" ] && [ "$MERGE_ALL" -eq 0 ]; then    # plain --update: only the web files and the server program
@@ -635,14 +635,14 @@ PY
     echo; echo "== updated =="
     [ -n "$JSON_LIST" ] && echo "replaced with the repo version: $JSON_LIST ( old copies in $DIR/json-backups )"
     if [ "$MERGE_ALL" -eq 1 ]; then
-        echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json, profitability.json and rigcontrol_config.json only got the new options added, your values were kept (backups: *.bak-$STAMP)"
+        echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json, oc_args.json, profitability.json and rigcontrol_config.json only got the new options added, your values were kept (backups: *.bak-$STAMP)"
         echo "certificates, passwords and databases were not touched${RECREATE[*]:+ (recreated: ${RECREATE[*]})}"
         [ "$DO_CADDY" -eq 0 ] && echo "Caddyfile was not touched (--caddy replaces it)"
         [ "$DO_MOS" -eq 0 ] && echo "mosquitto.conf was not touched (--mos replaces it)"
     else
         THEMES_MSG=""; [ "$DO_THEMES" -eq 1 ] && THEMES_MSG=" and the themes"
         echo "web files${THEMES_MSG} and the server program were updated, rigcontrol-ws was restarted${RECREATE[*]:+, and recreated: ${RECREATE[*]}}"
-        echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json, profitability.json, rigcontrol_config.json, Dockerfile and scripts were not touched (use --update --all to merge them)"
+        echo ".env, docker-compose.yml, templates.json, coins.json, miners.json, mappings.json, oc_args.json, profitability.json, rigcontrol_config.json, Dockerfile and scripts were not touched (use --update --all to merge them)"
     fi
     exit 0
 fi

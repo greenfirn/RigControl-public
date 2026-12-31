@@ -2173,6 +2173,8 @@ def _miners_file_path():
     return STATIC_DIR / "config" / "miners.json"
 def _mappings_file_path():
     return STATIC_DIR / "config" / "mappings.json"
+def _oc_args_file_path():
+    return STATIC_DIR / "config" / "oc_args.json"
 def migrate_mappings():
     """Older versions kept the flightsheet mappings ( algo to coin, pool coin hints, ... ) in templates.json ( flightsheet_derivation ). Moves them into
     mappings.json once: your entries win, entries you do not have are filled from the mappings.json of the repo, then flightsheet_derivation is removed
@@ -8060,6 +8062,36 @@ async def save_mappings_config(payload: dict):
     except Exception as e:
         raise HTTPException(500, f"Failed to save mappings.json: {e}")
     log(f"[Mappings] Saved {path}")
+    return {"ok": True}
+@router.get("/api/oc-args-config")
+async def get_oc_args_config():
+    """Raw text of static/config/oc_args.json ( miner overclock flags ), for the Settings modal's Mappings tab"""
+    path = _oc_args_file_path()
+    if not path.exists():
+        raise HTTPException(404, "oc_args.json not found")
+    try:
+        content = await asyncio.to_thread(path.read_text, encoding="utf-8")
+    except Exception as e:
+        raise HTTPException(500, f"Failed to read oc_args.json: {e}")
+    return {"ok": True, "content": content}
+@router.post("/api/oc-args-config/save")
+async def save_oc_args_config(payload: dict):
+    """Writes the Settings modal's Mappings tab oc_args.json content back to static/config/oc_args.json on disk"""
+    content = payload.get("content")
+    if content is None or not isinstance(content, str) or not content.strip():
+        raise HTTPException(400, "content is required")
+    try:
+        data = json.loads(content)
+    except json.JSONDecodeError as e:
+        raise HTTPException(400, f"Not valid JSON: {e}")
+    if not isinstance(data, dict) or not all(isinstance(v, dict) for k, v in data.items() if not str(k).startswith("_")):
+        raise HTTPException(400, "oc_args.json must be an object, each miner an object ( keys starting with _ are notes )")
+    path = _oc_args_file_path()
+    try:
+        await asyncio.to_thread(write_text_atomic, path, content)
+    except Exception as e:
+        raise HTTPException(500, f"Failed to save oc_args.json: {e}")
+    log(f"[OC args] Saved {path}")
     return {"ok": True}
 def _profit_find(sid):
     for t in profit_sub_tabs():
