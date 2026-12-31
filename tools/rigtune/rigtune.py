@@ -58,7 +58,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.12"
+__version__ = "1.13"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -497,8 +497,31 @@ def clock_steps(gpu, domain, lock, offset, force):
     return first + second
 
 
-def active_offset(gpu):
-    return max((entry[0] for entry in gpu.offsets(GRAPHICS).values()), default=0)
+def active_offset(gpu, domain=GRAPHICS):
+    return max((entry[0] for entry in gpu.offsets(domain).values()), default=0)
+
+
+def memory_steps(gpu, lock, offset, force):
+    """Never move or release the memory lock with a raised memory offset on.
+
+    The offset comes off first and goes on last. It returns by itself only when
+    memory ends up locked again; after mem=auto it has to be asked for.
+    """
+    if not lock:
+        return clock_steps(gpu, MEMORY, None, offset, force)
+    now = active_offset(gpu, MEMORY)
+    target = whole(offset, "mem-offset") if offset is not None else 0 if lock == "auto" else now
+    groups = []
+    if now > 0:
+        groups.append(offset_steps(gpu, MEMORY, "0", force)[0])
+        if offset is None and not target:
+            groups[0][-1].text += "  (staying off: memory is being unlocked)"
+    groups.append([lock_step(gpu, MEMORY, lock, force)])
+    if target or (offset is not None and now <= 0):
+        groups.append(offset_steps(gpu, MEMORY, str(target), force)[0])
+    for group in groups[:-1]:
+        group[-1].settle = SETTLE
+    return [step for group in groups for step in group]
 
 
 def changes_memory(settings):
@@ -515,7 +538,7 @@ def all_clock_steps(gpu, settings, force):
     switch states by itself at any time.
     """
     lock, offset = settings.get("core"), settings.get("core-offset")
-    memory = clock_steps(gpu, MEMORY, settings.get("mem"), settings.get("mem-offset"), force)
+    memory = memory_steps(gpu, settings.get("mem"), settings.get("mem-offset"), force)
     if memory:
         memory[-1].settle = SETTLE
     now = active_offset(gpu)
@@ -694,9 +717,10 @@ def execute(gpu, steps, dry_run=False, keep_going=False):
         if dry_run:
             print(f"  would set  {step.text}")
             continue
-        if step.unlocks and not ok and active_offset(gpu) > 0:
-            print(f"  KEPT       {step.unlocks} clock lock: the core offset could not be "
-                  "cleared, and unlocking now could hang the GPU")
+        if step.unlocks and not ok and (active_offset(gpu) > 0 or step.unlocks == "memory"
+                                        and active_offset(gpu, MEMORY) > 0):
+            print(f"  KEPT       {step.unlocks} clock lock: an offset could not be cleared, "
+                  "and unlocking now could hang the GPU")
             continue
         try:
             step.write()

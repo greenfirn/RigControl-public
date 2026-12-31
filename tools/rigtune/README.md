@@ -1,6 +1,6 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.12.
+View and tune NVIDIA GPUs from the command line. Version 1.13.
 
 rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock is included as an experiment.
 
@@ -153,7 +153,7 @@ A positive core offset with a locked core clock is an **undervolt**: the card ru
 
 **The offset is only safe while the clock is locked.** With a high offset and no lock, the card can boost far past stock with too little voltage. It may then hang and report that it needs a reset. This can happen for just a moment if settings are changed in the wrong order.
 
-**Changing memory with an offset active is also risky.** Moving between 405 MHz and full speed switches the card to another performance state, and the core can jump during the switch even with a lock set. With no memory lock, the card can switch by itself at any time, so **keep the memory locked while you use a high offset**.
+**Removing or changing a memory lock with high offsets still applied is also risky.** The card switches performance state at that moment, and the core can jump past its limit even with a core lock set. This applies to both the core offset and the memory offset.
 
 rigtune handles the order:
 
@@ -161,11 +161,11 @@ rigtune handles the order:
 |---|---|
 | Raising the offset | Lock the core, wait 1 second, then raise the offset |
 | Lowering the offset | Lower the offset, wait 1 second, then change the lock |
-| Changing memory with an offset active | Offset to 0, change memory, lock the core, then put the offset back, waiting 1 second between each |
-| `mem=auto` | Offset to 0 and left there, then unlock memory. Add `core-offset=` only if you know it is stable with memory unlocked |
+| Changing the memory lock | Core offset to 0, memory offset to 0, change the lock, then put the memory offset, core lock and core offset back |
+| `mem=auto` | The same, but offsets stay at 0 unless you give new ones in the command |
 | `reset` | Offset to 0, wait 1 second, unlock the core, then memory, power, fans (only with `--fans`) and XBAR |
 
-It refuses to raise the offset without `core=` in the same command, to lock memory to a new clock while an offset is active without `core=`, or to use `core=auto` while an offset is left on. `--force` overrides that. If `reset` can't clear the offset, it keeps the core and memory locked and says so.
+It refuses to raise the offset without `core=` in the same command, to lock memory to a new clock while an offset is active without `core=`, or to use `core=auto` while an offset is left on. `--force` overrides that. If `reset` can't clear the offset, it keeps the core and memory locked and says so. If only the memory offset won't clear, memory stays locked.
 
 If you use another tool in a script, follow the same order. The safest stop script is one line:
 
