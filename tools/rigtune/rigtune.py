@@ -9,7 +9,10 @@ Single file, standard library only. Linux and Windows. Writes need root/admin.
   rigtune set -g 0 core=2960 core-offset=+475 mem=405
   rigtune set -g 0 -n power=90%                -n checks and prints, writes nothing
   rigtune apply rig.ini                        settings per GPU from a file
-  rigtune reset [-g 0]                         back to driver defaults
+  rigtune reset [-g 0]                         back to driver defaults, fans untouched
+  rigtune reset --fans                         ... and fans back to automatic
+  rigtune reset --power 150 0 1 320            ... own power limits for GPU 0, 1, 2, 3:
+                                               watts, 0 = stock, 1 = leave alone
   rigtune watch -i 2                           live table (--json for telemetry)
   rigtune fan-curve -g all 45:35 60:55 70:80   hold a curve until stopped
   rigtune fabric -g 0                          XBAR clock and voltage rails (read-only)
@@ -55,7 +58,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.8"
+__version__ = "1.11"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -598,7 +601,7 @@ def power_step(gpu, value, force):
         raise SettingError(f"power: '{value}' is not watts, a percentage or 'default'") from None
     if not 0 < watts < 5000:
         raise SettingError(f"power: '{value}' is not a sensible limit")
-    within(watts, *gpu.power_range(), "power", "W", force)
+    within(watts, *maybe(gpu.power_range, default=(None, None)), "power", "W", force)
     milliwatts = round(watts * 1000)
     return Step(f"power limit {watts:g} W",
                 lambda: gpu.put("SetPowerManagementLimit", C.c_uint(milliwatts)),
@@ -643,14 +646,42 @@ def plan(gpu, settings, force=False):
     return steps
 
 
-def reset_steps(gpu):
+def reset_power(gpu, wanted):
+    """(steps, ok) for 'default', 'keep' or watts. A bad value never blocks the reset."""
+    if wanted == "keep":
+        print(f"GPU {gpu.index}: power limit left alone, as asked", file=sys.stderr)
+        return [], True
+    if wanted != "default":
+        try:
+            return [power_step(gpu, wanted, False)], True
+        except (SettingError, DriverError) as error:
+            print(f"GPU {gpu.index}: power limit left alone: {error}", file=sys.stderr)
+            return [], False
+    default = maybe(gpu.get, "PowerManagementDefaultLimit")
+    low, high = maybe(gpu.power_range, default=(None, None))
+    if default and (low is None or low <= default / 1000 <= high):
+        return [power_step(gpu, "default", True)], True
+    # Never write a default that makes no sense.
+    why = f"{default / 1000:g} W is outside {low:g}..{high:g} W" if default else "not reported"
+    print(f"GPU {gpu.index}: power limit left alone, stock value {why}", file=sys.stderr)
+    return [], True
+
+
+def power_choice(values, index):
+    """What --power asks for on this GPU: one value for all, or one per GPU number."""
+    if not values:
+        return "default"
+    value = values[0] if len(values) == 1 else values[index] if index < len(values) else "0"
+    return {"0": "default", "1": "keep", "stock": "default", "skip": "keep"}.get(value, value)
+
+
+def reset_steps(gpu, fans=False, power=()):
     steps = []
     for domain in (GRAPHICS, MEMORY):
         table = gpu.offsets(domain)
         steps += clock_steps(gpu, domain, "auto", "0" if table else None, True)
-    if maybe(gpu.get, "PowerManagementDefaultLimit"):
-        steps.append(power_step(gpu, "default", True))
-    if gpu.fan_count():
+    steps += power
+    if fans and gpu.fan_count():
         steps += fan_steps(gpu, {"fan": "auto"}, True)
     return steps
 
@@ -1147,9 +1178,13 @@ def fabric_leftovers(session, domains):
 def cmd_reset(gpus, args):
     # Keep going on failure: a partial reset is better than none.
     version = gpus[0].driver.text("SystemGetDriverVersion")
+    values = [v for v in ",".join(args.power).lower().replace(" ", ",").split(",") if v]
     results = []
     for gpu in gpus:
-        results.append(execute(gpu, reset_steps(gpu), args.dry_run, keep_going=True))
+        power, ok = reset_power(gpu, power_choice(values, gpu.index))
+        results.append(ok)
+        results.append(execute(gpu, reset_steps(gpu, args.fans, power), args.dry_run,
+                               keep_going=True))
         results.append(reset_xbar(gpu, version, args.dry_run))
     return all(results)
 
@@ -1512,7 +1547,12 @@ def build_parser():
     sub = command("apply", cmd_apply, "apply a profile file", writes=True)
     sub.add_argument("--force", action="store_true", help="skip range checks; the driver decides")
     sub.add_argument("profile")
-    command("reset", cmd_reset, "clocks, offsets, power, fans and XBAR to defaults", writes=True)
+    sub = command("reset", cmd_reset, "clocks, offsets, power limit and XBAR to defaults",
+                  writes=True)
+    sub.add_argument("--power", nargs="+", default=[], metavar="W",
+                     help="power limit instead of stock: one value for every GPU, or one per "
+                          "GPU number; 0 = stock, 1 = leave alone")
+    sub.add_argument("--fans", action="store_true", help="also return fans to automatic")
     sub = command("watch", cmd_watch, "repeat the list", json_output=True)
     sub.add_argument("-i", "--interval", type=seconds, default=2.0)
     sub.add_argument("-c", "--count", type=int, default=0, help="stop after this many")

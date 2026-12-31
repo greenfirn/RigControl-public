@@ -1,6 +1,6 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.8.
+View and tune NVIDIA GPUs from the command line. Version 1.11.
 
 rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock is included as an experiment.
 
@@ -48,7 +48,8 @@ rigtune show -g 0                               # everything about GPU 0
 sudo rigtune set -g 0 -n core=2960 mem=405      # dry run: checks, changes nothing
 sudo rigtune set -g 0 core=2960 mem=405         # apply
 sudo rigtune fabric -g 0                        # XBAR clock and voltages
-sudo rigtune reset -g 0                         # back to driver defaults
+sudo rigtune reset -g 0                         # back to driver defaults (not fans)
+sudo rigtune reset -g 0 --fans                  # the same, plus fans to automatic
 ```
 
 ## Commands
@@ -64,7 +65,7 @@ sudo rigtune reset -g 0                         # back to driver defaults
 | `xbar` | Experimental: lowers the XBAR clock | Yes |
 | `set` | Changes settings now | Yes |
 | `apply` | Applies a profile file | Yes |
-| `reset` | Clocks, offsets, power limit, fans and XBAR to defaults | Yes |
+| `reset` | Clocks, offsets, power limit and XBAR to defaults. See [Reset options](#reset-options) | Yes |
 | `fan-curve` | Runs a fan curve until stopped | Yes |
 
 Options:
@@ -73,6 +74,36 @@ Options:
 - `--json` on `list`, `show`, `watch`, `fabric` and `health` gives machine-readable output.
 - `--force` on `set` and `apply` skips most range checks and lets the driver decide.
 - `--raw FILE` on `fabric` also saves the undecoded driver replies.
+
+### Reset options
+
+`reset` puts clocks, offsets, the power limit and XBAR back to stock. Two options change that:
+
+| Option | Effect |
+|---|---|
+| `--power` | Sets your own power limit instead of stock |
+| `--fans` | Also returns fans to automatic. Without it, fans are left alone |
+
+`--power` takes watts, `0` for stock or `1` to leave the limit alone:
+
+```bash
+sudo rigtune reset --power 250                  # 250 W on every GPU
+sudo rigtune reset --power 150 0 100 1 320      # one value per GPU
+```
+
+In the second line, GPU 0 gets 150 W, GPU 1 stock, GPU 2 100 W, GPU 3 is left alone and GPU 4 gets 320 W. The values always go by GPU number, even with `-g`. GPUs past the end of the list get stock.
+
+If a value is wrong or outside a card's range, that card's power limit is left alone and everything else is still reset. The exit code is then 1.
+
+### Stop script
+
+`gpu_reset_poststop.sh` in this package replaces the older py-nvtool version and takes the same arguments:
+
+```bash
+sudo install -m 755 gpu_reset_poststop.sh /usr/local/bin/
+sudo /usr/local/bin/gpu_reset_poststop.sh                  # stock power limit
+sudo /usr/local/bin/gpu_reset_poststop.sh 150 0 100 1 320  # one per GPU
+```
 
 ### Choosing GPUs
 
@@ -132,7 +163,7 @@ rigtune handles the order:
 | Lowering the offset | Lower the offset, wait 1 second, then change the lock |
 | Changing memory with an offset active | Offset to 0, change memory, lock the core, then put the offset back, waiting 1 second between each |
 | `mem=auto` | Offset to 0 and left there, then unlock memory. Add `core-offset=` only if you know it is stable with memory unlocked |
-| `reset` | Offset to 0, wait 1 second, unlock the core, then memory, power, fans and XBAR |
+| `reset` | Offset to 0, wait 1 second, unlock the core, then memory, power, fans (only with `--fans`) and XBAR |
 
 It refuses to raise the offset without `core=` in the same command, to lock memory to a new clock while an offset is active without `core=`, or to use `core=auto` while an offset is left on. `--force` overrides that. If `reset` can't clear the offset, it keeps the core and memory locked and says so.
 
@@ -172,7 +203,7 @@ sudo rigtune fan-curve -g all 45:35 60:55 70:80
 
 Fans speed up at once, but slow down only after a 4 degree drop (`--hysteresis` changes that). They return to automatic when you stop it with Ctrl+C or `systemctl stop`, or if a temperature can't be read. **`kill -9` skips this and leaves the fans fixed.**
 
-Don't run it alongside another fan-control service.
+Don't run it alongside another fan-control service. If fans are ever left fixed, `sudo rigtune reset --fans` returns them to automatic.
 
 ## Reading `fabric`
 
@@ -326,7 +357,8 @@ This gives the container broad power over the host. Use it only for your own min
 - **No voltage writes.** rigtune only reads voltages. Use the miner's flags to change them.
 - **Settings don't survive a reboot or driver reload.** Apply them again at startup.
 - **The last tool to write wins.** Let either the miner or rigtune own a setting, not both.
-- **`reset` leaves some things alone:** temperature target, persistence and compute mode.
+- **`reset` leaves some things alone:** temperature target, persistence, compute mode, and fans unless you add `--fans`.
+- **`reset` sets the power limit to the card's stock value** unless you use `--power`. If the driver reports no stock value, or one outside the card's own range, the limit is left alone and it says so.
 - **`reset` can't clear every private setting.** It reports leftover voltage offsets, and SYS or video clock offsets, but doesn't change them. It can't see a limit set with WildRig's `--gpu-xbar-limit` at all. That cleared when WildRig was stopped normally, but a hard kill has not been tested. A reboot clears everything.
 - **`fabric` and `xbar` use a private driver interface.** NVIDIA doesn't document it and a driver update can break it. rigtune checks the layout and shows a `!` line if something looks wrong.
 - **Be careful with driver 621 and later.** The Windows tool mVolt+ reports that on RTX 50 cards it ignores voltage-limit changes. We haven't tested this on Linux.
