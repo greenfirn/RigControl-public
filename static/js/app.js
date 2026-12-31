@@ -19,6 +19,8 @@ function svcRefPattern(svc) {
 const TEMPLATES_CONFIG_URL = "./static/config/templates.json";
 const MINERS_CONFIG_URL = "./static/config/miners.json";
 const MAPPINGS_CONFIG_URL = "./static/config/mappings.json";
+const OC_ARGS_CONFIG_URL = "./static/config/oc_args.json";
+let OC_ARGS_MAP = {};
 const TEMPLATES_CONFIG = {
     flightsheet: {
         cpu_template:
@@ -119,7 +121,9 @@ const TEMPLATES_CONFIG = {
             "rt_xbar_one() {\n" +
             "    [[ \"$2\" == \"-\" ]] && return\n" +
             "    sleep 1\n" +
-            "    if [[ \"$2\" =~ ^0*\\.?0*$ ]]; then rigtune xbar -g \"$1\" reset; else rigtune xbar -g \"$1\" ratio=\"$2\" --keep; fi\n" +
+            "    if [[ \"$2\" =~ ^0*\\.?0*$ ]]; then rigtune xbar -g \"$1\" reset\n" +
+            "    elif [[ \"$2\" =~ ^-[0-9]+([mM][hH][zZ])?$ ]]; then rigtune xbar -g \"$1\" offset=\"${2%%[mM][hH][zZ]}\" --keep\n" +
+            "    else rigtune xbar -g \"$1\" ratio=\"$2\" --keep; fi\n" +
             "}\n" +
             "rt_volt_one() {\n" +
             "    [[ \"$2\" == \"-\" || \"$2\" =~ ^[+-]?0*\\.?0*$ ]] && return\n" +
@@ -328,6 +332,15 @@ async function loadTemplatesConfig() {
         }
     } catch (err) {
         console.error("Failed to load mappings.json, using built-in defaults", err);
+    }
+    try {
+        const res = await fetch(`${OC_ARGS_CONFIG_URL}?_=${Date.now()}`);
+        if (res.ok) {
+            const oa = await res.json();
+            if (oa && typeof oa === "object" && !Array.isArray(oa)) OC_ARGS_MAP = oa;
+        }
+    } catch (err) {
+        console.error("Failed to load oc_args.json, the OC tuning tab will not read miner flags", err);
     }
 }
 let rigsState = {};
@@ -5775,6 +5788,10 @@ function handleCommandResponse(response) {
         }
         return;
     }
+    if (pendingOcTuneRig && r.rig === pendingOcTuneRig) {
+        wdOcTuneHandleRead(r);
+        return;
+    }
     if (pendingFanFetchRig && r.rig === pendingFanFetchRig) {
         pendingFanFetchRig = null;
         fanHandleFetchResult(r);
@@ -8259,10 +8276,22 @@ function buildPerGpuCmd(value, one, all) {
     if (!x.includes(",")) return `for g in $(nvidia-smi --query-gpu=index --format=csv,noheader); do ${all(x)}; done`;
     return x.split(",").map((v, i) => (v === "-" ? "" : one(i, v))).filter(Boolean).join("; ");
 }
+function ocXbarTokenOk(x) {
+    // XBAR box: 0.5-1 = ratio of the core clock, a negative number = MHz offset ( rigtune offset=-300, -1000 to -1 ), 0 = factory, - = leave that GPU alone; an optional "mhz" suffix is ignored
+    const t = String(x).trim().replace(/mhz$/i, "");
+    if (t === "-") return true;
+    if (t === "" || Number.isNaN(Number(t))) return false;
+    const n = Number(t);
+    return n < 0 ? n >= -1000 : n <= 1;
+}
+function ocXbarArg(v) {
+    const n = Number(String(v).replace(/mhz$/i, ""));
+    return n < 0 ? `offset=${n}` : `ratio=${n}`;
+}
 function buildXbarCmd(xbar) {
     return buildPerGpuCmd(xbar,
-        (id, v) => (Number(v) === 0 ? `rigtune xbar -g ${id} reset` : `rigtune xbar -g ${id} ratio=${v} --keep`),
-        (v) => (Number(v) === 0 ? "rigtune xbar -g $g reset" : `rigtune xbar -g $g ratio=${v} --keep`));
+        (id, v) => (Number(String(v).replace(/mhz$/i, "")) === 0 ? `rigtune xbar -g ${id} reset` : `rigtune xbar -g ${id} ${ocXbarArg(v)} --keep`),
+        (v) => (Number(String(v).replace(/mhz$/i, "")) === 0 ? "rigtune xbar -g $g reset" : `rigtune xbar -g $g ${ocXbarArg(v)} --keep`));
 }
 function buildVoltageCmd(voltage) {
     return buildPerGpuCmd(voltage,
@@ -8323,6 +8352,472 @@ function wdOcSend() {
         sendDirect(text);
     }
 }
+// ---- Worker panel: OC tuning ( apply / test / reset on one GPU or all GPUs of a worker, Linux: rigtune or py-nvtool )
+const wdOcTune = { rig: "", panelRig: "", gpu: "all", tool: "rigtune", base: {}, built: false };
+let pendingOcTuneRig = null;
+function wdOcTunePanel() {
+    return document.querySelector('#worker-detail .worker-detail-panel[data-worker-tab="octune"]');
+}
+function wdOcTuneEl(id) { return document.getElementById(id); }
+function wdOcTuneStatus(msg) {
+    const el = wdOcTuneEl("wd-octune-status");
+    if (el) el.textContent = msg || "";
+}
+function wdOcTuneBuild() {
+    const panel = wdOcTunePanel();
+    if (!panel || wdOcTune.built) return;
+    wdOcTune.built = true;
+    const th = (t, tip) => `<th title="${tip}">${t}</th>`;
+    const td = (f, ph) => `<td><input type="text" class="wdconfig-input oc-input" data-octune="${f}" placeholder="${ph}" autocomplete="off" /></td>`;
+    panel.innerHTML = `
+        <div class="wd-configs-panel wd-octune">
+            <div class="wd-toolbar">
+                <label for="wd-octune-rig">Worker</label>
+                <select class="cmd-select" id="wd-octune-rig"></select>
+                <label for="wd-octune-gpu">GPU</label>
+                <select class="cmd-select" id="wd-octune-gpu"></select>
+                <button type="button" class="cmd-btn" id="wd-octune-read" title="Read the current settings from the worker again and remember them as the values Reset puts back">Read current</button>
+            </div>
+            <div class="wd-toolbar">
+                <label for="wd-octune-tool">Tool</label>
+                <select class="cmd-select" id="wd-octune-tool" title="The tool that sets the clocks on the worker ( Linux ). XBAR and voltage are rigtune only">
+                    <option value="rigtune">rigtune</option>
+                    <option value="py-nvtool">py-nvtool</option>
+                </select>
+            </div>
+            <table class="oc-table wd-octune-table">
+                <thead><tr>
+                    ${th("Lock Core", "Core clock lock in MHz, 0 = unlock. Blank = unchanged")}
+                    ${th("Core Offset", "Core clock offset in MHz, 0 = stock. Blank = unchanged")}
+                    ${th("Lock Mem", "Memory clock lock in MHz, 0 = unlock. Blank = unchanged")}
+                    ${th("Mem Offset", "Memory clock offset in MHz, 0 = stock. Blank = unchanged")}
+                    ${th("Power Limit W", "Power limit in watts, 0 = default. Blank = unchanged")}
+                    ${th("XBAR", "rigtune only ( RTX 50, Linux, experimental ): a ratio of the core clock ( 0.50 to 1 ) or a MHz offset ( -1000 to -1, for example -300 ), 0 = factory. Blank = unchanged")}
+                    ${th("Voltage mV", "EXPERIMENTAL, rigtune only ( RTX 50, Linux, not tested on a real card ): core voltage offset, -100 to 0 mV, 0 = stock. Too low can hang the card. Blank = unchanged")}
+                </tr></thead>
+                <tbody><tr>
+                    ${td("lockCore", "blank = unchanged")}${td("coreOffset", "blank = unchanged")}${td("lockMem", "blank = unchanged")}${td("memOffset", "blank = unchanged")}${td("power", "blank = unchanged")}${td("xbar", "blank = unchanged")}${td("voltage", "blank = unchanged")}
+                </tr></tbody>
+            </table>
+            <div class="wd-toolbar wd-octune-btns">
+                <button type="button" class="cmd-btn send-it" id="wd-octune-apply" title="Set these values now. Blank boxes are left alone">Apply now</button>
+                <button type="button" class="cmd-btn" id="wd-octune-test" title="Set these values, then put the remembered settings back after the seconds on the right. Runs on the worker, so it also goes back if the dashboard closes">Test for</button>
+                <input type="text" class="wdconfig-input oc-input wd-octune-secs" id="wd-octune-secs" value="120" autocomplete="off" title="Seconds" /><span>s</span>
+                <button type="button" class="cmd-btn" id="wd-octune-reset" title="Put back the settings that were read from the worker when this tab was opened ( or when Read current was last clicked ). Clock locks and the voltage offset cannot be read, they are taken from the active overclock profile or the flightsheet's miner flags ( none found = cleared )">Reset</button>
+                <button type="button" class="cmd-btn" id="wd-octune-default" title="Back to the stock clocks: locks off, offsets 0, default power limit, XBAR and voltage stock">Default clocks</button>
+            </div>
+            <div class="wd-toolbar wd-octune-fans">
+                <label for="wd-octune-fanmode">Fans</label>
+                <select class="cmd-select" id="wd-octune-fanmode" title="Static % stops fan-curve.service and sets a fixed fan speed on the chosen GPU(s). Curve changes the curve of fan-curve.service ( every GPU of the worker )">
+                    <option value="static">Static %</option>
+                    <option value="curve">Curve</option>
+                </select>
+                <input type="text" class="wdconfig-input oc-input wd-octune-fanval" id="wd-octune-fanval" autocomplete="off" />
+                <button type="button" class="cmd-btn" id="wd-octune-fanapply" title="Change the fans now. The fan settings that were read from the worker are remembered, Fan reset puts them back">Apply fans</button>
+                <button type="button" class="cmd-btn" id="wd-octune-fanreset" title="Put the fans back to what they were when the settings were read ( fan-curve.service and its curve, or automatic / the fixed speed when the service was not running )">Fan reset</button>
+            </div>
+            <div class="wdconfig-status" id="wd-octune-status"></div>
+        </div>`;
+    wdOcTuneEl("wd-octune-rig").addEventListener("change", (e) => { wdOcTune.rig = e.target.value; wdOcTune.gpu = "all"; wdOcTuneLoad(); });
+    wdOcTuneEl("wd-octune-gpu").addEventListener("change", (e) => { wdOcTune.gpu = e.target.value; wdOcTuneFill(); });
+    wdOcTuneEl("wd-octune-tool").addEventListener("change", (e) => { wdOcTune.tool = e.target.value; wdOcTuneToolUi(); });
+    wdOcTuneEl("wd-octune-read").addEventListener("click", () => wdOcTuneRead(true));
+    wdOcTuneEl("wd-octune-apply").addEventListener("click", () => wdOcTuneRun("apply"));
+    wdOcTuneEl("wd-octune-test").addEventListener("click", () => wdOcTuneRun("test"));
+    wdOcTuneEl("wd-octune-reset").addEventListener("click", () => wdOcTuneRun("reset"));
+    wdOcTuneEl("wd-octune-default").addEventListener("click", () => wdOcTuneRun("default"));
+    wdOcTuneEl("wd-octune-fanmode").addEventListener("change", wdOcTuneFanUi);
+    wdOcTuneEl("wd-octune-fanapply").addEventListener("click", () => wdOcTuneFanRun("apply"));
+    wdOcTuneEl("wd-octune-fanreset").addEventListener("click", () => wdOcTuneFanRun("reset"));
+    wdOcTuneFanUi();
+}
+function wdOcTuneFanUi() {
+    const mode = wdOcTuneEl("wd-octune-fanmode").value;
+    const el = wdOcTuneEl("wd-octune-fanval");
+    el.placeholder = mode === "curve" ? "temp:percent,... e.g. 30:30,50:60,65:100" : "0-100, 0 = automatic";
+    el.style.width = mode === "curve" ? "260px" : "90px";
+    const b = wdOcTune.base[wdOcTune.rig];
+    if (mode === "curve" && b && b.fan && b.fan.curve && !el.value.trim()) el.value = b.fan.curve;
+    if (mode === "static" && /:/.test(el.value)) el.value = "";
+}
+function wdOcTuneToolUi() {
+    const rt = wdOcTune.tool === "rigtune";
+    ["xbar", "voltage"].forEach((f) => {
+        const el = document.querySelector(`[data-octune="${f}"]`);
+        if (!el) return;
+        el.disabled = !rt;
+        if (!rt) el.value = "";
+    });
+}
+function wdOcTuneRigNames() {
+    return Object.keys(rigsState || {}).filter((n) => n !== "rigs").sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+function wdOcTuneOpen() {
+    wdOcTuneBuild();
+    if (!wdOcTune.rig || wdOcTune.panelRig !== workerDetailRig) {
+        wdOcTune.rig = workerDetailRig || "";
+        wdOcTune.panelRig = workerDetailRig || "";
+        wdOcTune.gpu = "all";
+    }
+    const rigSel = wdOcTuneEl("wd-octune-rig");
+    rigSel.innerHTML = wdOcTuneRigNames().map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    rigSel.value = wdOcTune.rig;
+    wdOcTuneEl("wd-octune-tool").value = wdOcTune.tool;
+    wdOcTuneToolUi();
+    wdOcTuneLoad();
+}
+function wdOcTuneLoad() {
+    wdOcTuneGpuSelect();
+    wdOcTuneFill();
+    if (!wdOcTune.base[wdOcTune.rig]) wdOcTuneRead(false);
+}
+function wdOcTuneGpus() {
+    const b = wdOcTune.base[wdOcTune.rig];
+    return b ? b.gpus : [];
+}
+function wdOcTuneGpuSelect() {
+    const sel = wdOcTuneEl("wd-octune-gpu");
+    if (!sel) return;
+    const gpus = wdOcTuneGpus();
+    sel.innerHTML = `<option value="all">All GPUs</option>` + gpus.map((g) => `<option value="${g.index}">GPU ${g.index}${g.name ? " - " + escapeHtml(g.name) : ""}</option>`).join("");
+    sel.value = gpus.some((g) => String(g.index) === String(wdOcTune.gpu)) ? String(wdOcTune.gpu) : "all";
+    wdOcTune.gpu = sel.value;
+}
+function wdOcTuneTargets() {
+    const gpus = wdOcTuneGpus();
+    return wdOcTune.gpu === "all" ? gpus : gpus.filter((g) => String(g.index) === String(wdOcTune.gpu));
+}
+function wdOcTuneFill() {
+    const set = (f, v) => { const el = document.querySelector(`[data-octune="${f}"]`); if (el) el.value = v === null || v === undefined ? "" : String(v); };
+    const g = wdOcTuneTargets()[0];
+    const rt = wdOcTune.tool === "rigtune";
+    set("lockCore", g ? g.lockCore : "");
+    set("coreOffset", g ? g.coreOffset : "");
+    set("lockMem", g ? g.lockMem : "");
+    set("memOffset", g ? g.memOffset : "");
+    set("power", g && g.power !== null && g.power !== undefined ? Math.round(g.power) : "");
+    const cardCustom = g && g.xbar !== null && g.xbar !== undefined && g.xbarFactory !== null && g.xbarFactory !== undefined && Math.abs(g.xbar - g.xbarFactory) > 1e-6;
+    set("xbar", !rt || !g ? "" : (cardCustom ? g.xbar : (g.xbarArg !== null && g.xbarArg !== undefined ? g.xbarArg : (g.xbar !== null && g.xbar !== undefined ? 0 : ""))));
+    set("voltage", rt && g ? g.voltage : "");
+    const b = wdOcTune.base[wdOcTune.rig];
+    const fanTxt = b && b.fan ? `Fans: fan-curve.service ${b.fan.active ? "running" : "not running"}${b.fan.curve ? `, curve ${b.fan.curve}` : ""}. ` : "";
+    wdOcTuneStatus(b ? `Current settings of ${wdOcTune.rig} read at ${b.time}${b.gpus.length ? "" : " - no GPUs found"}. ${b.profile ? `Clock locks and voltage are taken from ${b.profile}. ` : "Clock locks and voltage cannot be read from the card and no active profile row was found. "}${fanTxt}${b.restart && b.restart.length ? `The flightsheet args also have ${b.restart.join(" ")}: a miner restart is needed to re-apply ${b.restart.length > 1 ? "these settings" : "this setting"}, Reset does not touch ${b.restart.length > 1 ? "them" : "it"}, and rigtune cannot reset a miner that is actively applying ${b.restart.length > 1 ? "them" : "it"} ( the miner puts the flag back ), so tune with ${b.restart.length > 1 ? "these flags" : "this flag"} removed from the args. ` : ""}Reset and Fan reset put these back` : "");
+    if (b) wdOcTuneFanUi();
+}
+function wdOcTuneRead(force) {
+    const rig = wdOcTune.rig;
+    if (!rig) return;
+    if (viewOnlyMode) { wdOcTuneStatus("View only mode"); return; }
+    pendingOcTuneRig = rig;
+    wdOcTuneStatus(`Reading the current settings from ${rig}…`);
+    cmdModalRigOverride = [rig];
+    const cmd = "if command -v rigtune >/dev/null 2>&1; then echo '##SHOW'; rigtune show --json 2>/dev/null; echo '##FABRIC'; rigtune fabric --json 2>/dev/null; else echo '##SMI'; nvidia-smi --query-gpu=index,name,power.limit,power.default_limit --format=csv,noheader,nounits 2>/dev/null; fi; echo '##FAN'; systemctl is-active fan-curve.service 2>/dev/null | head -1; sed -n 's/.*--curve \"\\([^\"]*\\)\".*/\\1/p' /etc/systemd/system/fan-curve.service 2>/dev/null | head -1";
+    sendCommandToSelectedRigs(cmd, { silent: true }).catch(() => {
+        if (pendingOcTuneRig === rig) pendingOcTuneRig = null;
+        wdOcTuneStatus(`Failed to read from ${rig}`);
+    });
+}
+function wdOcTuneArgsRow(block) {
+    // the overclock the miner sets itself through its own flags ( static/config/oc_args.json ), read from the flightsheet args
+    const parsed = parseRigGpuItemsFromRaw(block);
+    const item = parsed && Array.isArray(parsed.items) ? parsed.items[0] : null;
+    if (!item) return null;
+    const v = fsFieldsFromRigGpuJsonItem(item);
+    const miner = String(v.MINER || "").toLowerCase();
+    const map = OC_ARGS_MAP[miner];
+    if (!map || typeof map !== "object") return null;
+    const flags = parseMinerFlagsFromText(String(v.ARGS || ""));
+    const last = (name) => { const f = flags[String(name).replace(/^-+/, "").toLowerCase()]; return f && f.length ? String(f[f.length - 1]).replace(/\s+/g, "") : ""; };
+    const gpuIds = map._gpuIdFlag ? last(map._gpuIdFlag).split(",").filter((x) => /^\d+$/.test(x)).map(Number) : [];
+    const row = {};
+    let found = false;
+    for (const key of ["lockCore", "coreOffset", "lockMem", "memOffset", "power", "xbar", "voltage"]) {
+        const names = Array.isArray(map[key]) ? map[key] : [];
+        const hit = names.find((n) => last(n) !== "");
+        if (!hit) { row[key] = ""; continue; }
+        // X = reset ( 0 ), * and _ = leave that GPU alone
+        // the list separator is a comma for every miner; the tokens that skip a GPU or reset it are per miner ( "skip", "reset", "zeroSkips" in oc_args.json )
+        const skipTok = ( Array.isArray(map.skip) ? map.skip : ["*", "_"]).map((t) => String(t).toLowerCase());
+        const resetTok = (Array.isArray(map.reset) ? map.reset : ["x"]).map((t) => String(t).toLowerCase());
+        const zeroSkips = Array.isArray(map.zeroSkips) && map.zeroSkips.includes(key);
+        let list = last(hit).split(",").map((x) => (skipTok.includes(x.toLowerCase()) || (zeroSkips && Number(x) === 0 && x !== "") ? "-" : (resetTok.includes(x.toLowerCase()) ? "0" : x)));
+        if (key === "xbar" && map.xbarUnit === "mhz") list = list.map((x) => (x === "-" || x === "0" ? x : (Number(x) > 0 ? "bad" : x)));
+        if (gpuIds.length) {
+            // the values belong to the GPUs named by the gpu-id flag, a single value goes to all of them; the other GPUs are left alone
+            const sparse = [];
+            gpuIds.forEach((id, i) => { sparse[id] = list[i] !== undefined ? list[i] : list[list.length - 1]; });
+            list = Array.from(sparse, (x) => (x === undefined ? "-" : x));
+            list.push("-");
+        }
+        const bad = list.some((x) => x !== "-" && (x === "" || Number.isNaN(Number(x)) || (key === "xbar" && (map.xbarUnit === "mhz" ? (Number(x) > 0 || Number(x) < -1000) : (Number(x) < 0 || Number(x) > 1))) || (key === "voltage" && (Number(x) < -100 || Number(x) > 0))));
+        if (bad || list.every((x) => x === "-")) { row[key] = ""; continue; }
+        row[key] = list.join(",");
+        found = true;
+    }
+    // flags the tab cannot set or put back ( for example an XBAR limit ): only a miner restart applies them again
+    const restart = (Array.isArray(map.restartFlags) ? map.restartFlags : []).map((n) => { const v2 = last(n); return v2 ? `--${String(n).replace(/^-+/, "")} ${v2}` : ""; }).filter(Boolean);
+    if (restart.length) found = true;
+    row._restart = restart;
+    return found ? { miner, row, restart } : null;
+}
+function wdOcTuneProfileRow(rig) {
+    // the active overclock profile of the worker and its row for the algo the GPUs are mining: stands in for what cannot be read from the card ( locks, voltage )
+    const d = rigsState[rig]?.data;
+    const fsId0 = d && d.flightsheets ? d.flightsheets.gpu : "";
+    const fs0 = fsId0 ? (flightsheets.find((f) => fsExtractFlightsheetId(f.Value) === fsId0) || flightsheets.find((f) => f.FlightsheetId === fsId0)) : null;
+    const block0 = fs0 ? wdFlightsheetBlock(fs0, "gpu") : "";
+    if (block0 && !wdOptsFromBlock(block0, "gpu").apply_oc) {
+        // Apply OC is off: the miner's own flags ( if any ) are the only overclock
+        const ar = wdOcTuneArgsRow(block0);
+        return ar ? { name: `the ${ar.miner} flags of the active flightsheet`, algo: "", row: ar.row, args: true, restart: ar.restart } : null;
+    }
+    const id = d ? d.overclocking : "";
+    if (!id) return null;
+    const oc = overclocks.find((o) => ocExtractOverclockingId(o.Value) === id) || overclocks.find((o) => o.OverclockId === id);
+    if (!oc) return null;
+    const rows = parseOcScriptRows(oc.Value || "");
+    // the active GPU flightsheet: with Apply OC on, its algo decides the row; with it off no overclock is applied by it, so nothing is assumed
+    let fsAlgo = "";
+    const fsId = d.flightsheets ? d.flightsheets.gpu : "";
+    const fs = fsId ? (flightsheets.find((f) => fsExtractFlightsheetId(f.Value) === fsId) || flightsheets.find((f) => f.FlightsheetId === fsId)) : null;
+    const block = fs ? wdFlightsheetBlock(fs, "gpu") : "";
+    if (block) {
+        fsAlgo = String(extractFsRawValue(block, "ALGO") || "").toLowerCase();
+    }
+    const running = (DataHelper.getAllAlgorithms(d) || []).filter((a) => !DataHelper.isCpuMinerKey(a.minerKey)).map((a) => String(DataHelper.getAlgorithmName(a)).toLowerCase());
+    const invoke = String(getOcApplyInvokeAlgoFromScript(oc.Value || "") || "").toLowerCase();
+    const names = [fsAlgo, ...running, invoke].filter(Boolean);
+    for (const n of names) {
+        const row = rows.find((r) => r.algoNames.some((x) => x.toLowerCase() === n));
+        if (row) return { name: oc.Name, algo: n, row };
+    }
+    return null;
+}
+function wdOcTunePick(val, idx) {
+    if (val === "" || val === null || val === undefined) return null;
+    let v = val;
+    if (typeof v === "string" && v.includes(",")) { const l = v.split(","); v = l[idx] !== undefined ? l[idx] : l[l.length - 1]; }
+    v = String(v).trim();
+    if (v === "" || v === "-" || Number.isNaN(Number(v))) return null;
+    return Number(v);
+}
+function wdOcTuneHandleRead(r) {
+    const rig = r.rig;
+    const raw = stripAnsi(r.stdout || "").replace(/^\[RAW EXECUTION\]\r?\n/, "");
+    const section = (name, next) => {
+        const i = raw.indexOf(name);
+        if (i < 0) return "";
+        const rest = raw.slice(i + name.length);
+        const j = next ? rest.indexOf(next) : -1;
+        return j < 0 ? rest : rest.slice(0, j);
+    };
+    const json = (t) => {
+        const a = t.indexOf("["), b = t.lastIndexOf("]");
+        if (a < 0 || b < a) return null;
+        try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { return null; }
+    };
+    let gpus = [];
+    const show = json(section("##SHOW", "##FABRIC"));
+    if (show) {
+        const fab = json(section("##FABRIC", "##FAN")) || [];
+        gpus = show.map((s) => {
+            const f = fab.find((x) => x && x.index === s.index);
+            const xr = f && f.xbar_ratio;
+            return {
+                index: s.index, name: s.name || "",
+                coreOffset: s.core_offset_mhz ?? null, memOffset: s.mem_offset_mhz ?? null,
+                power: s.power_limit_w ?? null, powerDefault: s.power_default_w ?? null,
+                xbar: xr && xr.now !== undefined ? Number(xr.now) : null, xbarFactory: xr && xr.factory !== undefined ? Number(xr.factory) : null,
+                fanMode: Array.isArray(s.fan_mode) ? s.fan_mode[0] : null, fanPct: Array.isArray(s.fan_pct) ? s.fan_pct[0] : null,
+            };
+        });
+    } else if (raw.includes("##SMI")) {
+        section("##SMI", "##FAN").split(/\r?\n/).map((l) => l.split(",").map((x) => x.trim())).filter((p) => p.length >= 4 && /^\d+$/.test(p[0])).forEach((p) => {
+            gpus.push({ index: Number(p[0]), name: p[1], coreOffset: null, memOffset: null, power: Number(p[2]) || null, powerDefault: Number(p[3]) || null, xbar: null, xbarFactory: null });
+        });
+    }
+    if (pendingOcTuneRig === rig) pendingOcTuneRig = null;
+    if (!gpus.length) {
+        if (rig === wdOcTune.rig) wdOcTuneStatus(`Could not read the GPU settings from ${rig}${r.returncode !== 0 ? ` (exit ${r.returncode})` : ""}. rigtune or nvidia-smi has to be installed on the worker ( Linux )`);
+        return;
+    }
+    const fl = section("##FAN").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    const fan = { active: fl[0] === "active", curve: fl[1] && /^\d+:\d+(,\d+:\d+)+$/.test(fl[1]) ? fl[1] : "" };
+    const pr = wdOcTuneProfileRow(rig);
+    gpus.forEach((g) => {
+        const row = pr ? pr.row : null;
+        g.lockCore = row ? wdOcTunePick(row.lockCore, g.index) : null;
+        g.lockMem = row ? wdOcTunePick(row.lockMem, g.index) : null;
+        g.voltage = row ? wdOcTunePick(row.voltage, g.index) : null;
+        if (row) {
+            if (g.coreOffset === null || g.coreOffset === undefined) g.coreOffset = wdOcTunePick(row.coreOffset, g.index);
+            if (g.memOffset === null || g.memOffset === undefined) g.memOffset = wdOcTunePick(row.memOffset, g.index);
+            if (g.power === null || g.power === undefined) g.power = wdOcTunePick(row.powerLimit, g.index);
+            g.xbarArg = wdOcTunePick(row.xbar, g.index);
+        }
+    });
+    wdOcTune.base[rig] = { time: new Date().toLocaleTimeString(), gpus, fan, restart: pr && pr.restart ? pr.restart : [], profile: pr ? (pr.args ? pr.name : `the active overclock profile ${pr.name} ( algo ${pr.algo} )`) : "" };
+    if (rig === wdOcTune.rig) { wdOcTuneGpuSelect(); wdOcTuneFill(); }
+}
+function wdOcTuneValues() {
+    const out = {};
+    const spec = { lockCore: [0, 5000, "Lock Core"], coreOffset: [-1000, 1000, "Core Offset"], lockMem: [0, 30000, "Lock Mem"], memOffset: [-5000, 10000, "Mem Offset"], power: [0, 2000, "Power Limit W"], xbar: [-1000, 1, "XBAR"], voltage: [-100, 0, "Voltage mV"] };
+    for (const [k, [lo, hi, label]] of Object.entries(spec)) {
+        const v = (document.querySelector(`[data-octune="${k}"]`)?.value || "").trim();
+        if (v === "") { out[k] = ""; continue; }
+        if (k === "xbar") {
+            if (!ocXbarTokenOk(v) || v === "-") { alert(`XBAR: "${v}" is not a ratio ( 0.50 to 1 ) or a MHz offset ( -1000 to -1 ), 0 = factory`); return null; }
+            out[k] = Number(v.replace(/mhz$/i, ""));
+            continue;
+        }
+        if (Number.isNaN(Number(v)) || Number(v) < lo || Number(v) > hi) { alert(`${label}: "${v}" is not a number from ${lo} to ${hi}`); return null; }
+        out[k] = Number(v);
+    }
+    return out;
+}
+function wdOcTuneApplyLines(tool, gpus, v) {
+    const L = [];
+    gpus.forEach((g) => {
+        const id = g.index;
+        if (tool === "rigtune") {
+            if (v.voltage !== "") L.push(`rigtune voltage -g ${id} reset`, "sleep 1");
+            const a = [];
+            if (v.lockCore !== "") a.push(`core=${v.lockCore}`);
+            if (v.coreOffset !== "") a.push(`core-offset=${v.coreOffset}`);
+            if (v.lockMem !== "") a.push(`mem=${v.lockMem}`);
+            if (v.memOffset !== "") a.push(`mem-offset=${v.memOffset}`);
+            if (v.power !== "") a.push(`power=${v.power}`);
+            if (a.length) L.push(`rigtune set -g ${id} ${a.join(" ")}`);
+            if (v.xbar !== "") L.push("sleep 1", v.xbar === 0 ? `rigtune xbar -g ${id} reset` : `rigtune xbar -g ${id} ${ocXbarArg(v.xbar)} --keep`);
+            if (v.voltage !== "" && v.voltage !== 0) L.push("sleep 1", `rigtune voltage -g ${id} offset=${v.voltage} --keep`);
+        } else {
+            const a = [];
+            if (v.lockCore !== "") a.push(`--setcore ${v.lockCore}`);
+            if (v.coreOffset !== "") a.push(`--setcoreoffset ${v.coreOffset}`);
+            if (v.lockMem !== "") a.push(`--setmem ${v.lockMem}`);
+            if (v.memOffset !== "") a.push(`--setmemoffset ${v.memOffset}`);
+            if (v.power !== "") a.push(`--setpl ${v.power}`);
+            if (a.length) L.push(`py-nvtool -i ${id} ${a.join(" ")}`);
+        }
+    });
+    return L;
+}
+function wdOcTuneRestoreLines(tool, gpus) {
+    const L = [];
+    gpus.forEach((g) => {
+        const id = g.index;
+        if (tool === "rigtune") {
+            L.push(`rigtune voltage -g ${id} reset`, "sleep 1");
+            const a = [`core=${g.lockCore || 0}`, `mem=${g.lockMem || 0}`];
+            if (g.coreOffset !== null && g.coreOffset !== undefined) a.push(`core-offset=${g.coreOffset}`);
+            if (g.memOffset !== null && g.memOffset !== undefined) a.push(`mem-offset=${g.memOffset}`);
+            if (g.power !== null && g.power !== undefined) a.push(`power=${Math.round(g.power)}`);
+            L.push(`rigtune set -g ${id} ${a.join(" ")}`);
+            const custom = g.xbar !== null && g.xbar !== undefined && g.xbarFactory !== null && g.xbarFactory !== undefined && Math.abs(g.xbar - g.xbarFactory) > 1e-6;
+            const fromArgs = g.xbarArg !== null && g.xbarArg !== undefined && g.xbarArg !== 0;
+            L.push("sleep 1", custom ? `rigtune xbar -g ${id} ratio=${g.xbar} --keep` : (fromArgs ? `rigtune xbar -g ${id} ${ocXbarArg(g.xbarArg)} --keep` : `rigtune xbar -g ${id} reset`));
+            if (g.voltage) L.push("sleep 1", `rigtune voltage -g ${id} offset=${g.voltage} --keep`);
+        } else {
+            const a = [`--setcore ${g.lockCore || 0}`, `--setmem ${g.lockMem || 0}`];
+            if (g.coreOffset !== null && g.coreOffset !== undefined) a.push(`--setcoreoffset ${g.coreOffset}`);
+            if (g.memOffset !== null && g.memOffset !== undefined) a.push(`--setmemoffset ${g.memOffset}`);
+            if (g.power !== null && g.power !== undefined) a.push(`--setpl ${Math.round(g.power)}`);
+            L.push(`py-nvtool -i ${id} ${a.join(" ")}`);
+        }
+    });
+    return L;
+}
+function wdOcTuneDefaultLines(tool, gpus) {
+    return gpus.map((g) => (tool === "rigtune" ? `rigtune reset -g ${g.index}` : `py-nvtool -i ${g.index} --reset`));
+}
+function wdOcTuneRun(kind) {
+    if (!wdOcTune.rig || viewOnlyMode) return;
+    const gpus = wdOcTuneTargets();
+    if (!gpus.length) { alert("The GPUs of this worker have not been read yet - click Read current"); return; }
+    const tool = wdOcTune.tool;
+    let lines = [];
+    let label = "";
+    const what = wdOcTune.gpu === "all" ? "all GPUs" : `GPU ${wdOcTune.gpu}`;
+    let secs = 0;
+    if (kind === "apply" || kind === "test") {
+        const v = wdOcTuneValues();
+        if (!v) return;
+        lines = wdOcTuneApplyLines(tool, gpus, v);
+        if (!lines.length) { alert("Nothing to apply - every box is blank"); return; }
+        if (kind === "test") {
+            secs = parseInt((wdOcTuneEl("wd-octune-secs").value || "").trim(), 10);
+            if (!(secs >= 5 && secs <= 3600)) { alert("Test seconds: a whole number from 5 to 3600"); return; }
+        }
+        label = kind === "test" ? `Testing OC on ${what} for ${secs} s on {n}` : `Applying OC to ${what} on {n}`;
+    } else if (kind === "reset") {
+        lines = wdOcTuneRestoreLines(tool, gpus);
+        label = `Putting the remembered OC settings back on ${what} on {n}`;
+    } else {
+        lines = wdOcTuneDefaultLines(tool, gpus);
+        label = `Default clocks on ${what} on {n}`;
+    }
+    const pre = `command -v ${tool} >/dev/null 2>&1 || { echo "${tool} is not installed on this worker"; exit 1; }\n[ -f /tmp/rc_octune.pid ] && kill $(cat /tmp/rc_octune.pid) 2>/dev/null\n`;
+    let text;
+    if (kind === "test") {
+        const back = wdOcTuneRestoreLines(tool, gpus);
+        text = `${pre}cat > /tmp/rc_octune.sh <<'RCOCEOF'\n#!/bin/bash\necho $$ > /tmp/rc_octune.pid\n${lines.join("\n")}\nsleep ${secs}\n${back.join("\n")}\nrm -f /tmp/rc_octune.pid\nRCOCEOF\nsetsid nohup bash /tmp/rc_octune.sh >/tmp/rc_octune.log 2>&1 </dev/null &\necho "OC test started, the remembered settings go back in ${secs} s"`;
+    } else {
+        text = pre + lines.join("\n");
+    }
+    cmdModalRigOverride = [wdOcTune.rig];
+    pendingSendLabel = label;
+    sendDirect(text);
+}
+function wdOcTuneFanStatic(tool, gpus, pct) {
+    return gpus.map((g) => (tool === "rigtune" ? `rigtune set -g ${g.index} fan=${pct}` : `py-nvtool -i ${g.index} --setfan ${pct}`));
+}
+const WD_FAN_STOP = 'if systemctl is-active --quiet fan-curve.service 2>/dev/null; then sudo systemctl stop fan-curve.service; for _ in $(seq 1 20); do systemctl is-active --quiet fan-curve.service 2>/dev/null || break; sleep 0.25; done; fi';
+function wdOcTuneFanCurveLines(curve) {
+    return ['FAN_SVC=/etc/systemd/system/fan-curve.service',
+        '[ -f "$FAN_SVC" ] || { echo "fan-curve.service is not installed on this worker ( use Install in the Fan tab )"; exit 1; }',
+        `sudo sed -i "s|--curve \\"[^\\"]*\\"|--curve \\"${curve}\\"|" "$FAN_SVC"`,
+        "sudo systemctl daemon-reload", "sudo systemctl restart fan-curve.service"];
+}
+function wdOcTuneFanRun(kind) {
+    if (!wdOcTune.rig || viewOnlyMode) return;
+    const b = wdOcTune.base[wdOcTune.rig];
+    if (!b) { alert("The worker has not been read yet - click Read current"); return; }
+    const tool = wdOcTune.tool;
+    const gpus = wdOcTuneTargets();
+    const what = wdOcTune.gpu === "all" ? "all GPUs" : `GPU ${wdOcTune.gpu}`;
+    const pre = `command -v ${tool} >/dev/null 2>&1 || { echo "${tool} is not installed on this worker"; exit 1; }\n`;
+    let lines, label;
+    if (kind === "apply") {
+        const mode = wdOcTuneEl("wd-octune-fanmode").value;
+        const v = wdOcTuneEl("wd-octune-fanval").value.trim().replace(/\s+/g, "");
+        if (mode === "curve") {
+            if (!/^\d+:\d+(,\d+:\d+)+$/.test(v)) { alert("Fan curve: at least two temp:percent points like 30:30,50:60,65:100"); return; }
+            lines = wdOcTuneFanCurveLines(v);
+            label = "Setting the fan curve on {n}";
+        } else {
+            if (!/^\d+$/.test(v) || Number(v) > 100) { alert("Static fan: a whole number from 0 to 100 ( 0 = automatic )"); return; }
+            if (!gpus.length) { alert("The GPUs of this worker have not been read yet - click Read current"); return; }
+            lines = [WD_FAN_STOP, ...wdOcTuneFanStatic(tool, gpus, Number(v))];
+            label = `Setting the fans to ${v}% on ${what} on {n}`;
+        }
+    } else {
+        lines = [];
+        if (b.fan.curve) lines.push(...wdOcTuneFanCurveLines(b.fan.curve).filter((l, i) => !(i === 4 && !b.fan.active)));
+        if (!b.fan.active) {
+            lines.push(WD_FAN_STOP);
+            const all = wdOcTuneGpus();
+            all.forEach((g) => {
+                const pct = g.fanMode === "manual" && g.fanPct !== null && g.fanPct !== undefined ? Math.round(g.fanPct) : 0;
+                lines.push(...wdOcTuneFanStatic(tool, [g], pct));
+            });
+        }
+        label = "Putting the original fan settings back on {n}";
+        if (!lines.length) { alert("Nothing to put back - no fan-curve.service curve was read from this worker"); return; }
+    }
+    cmdModalRigOverride = [wdOcTune.rig];
+    pendingSendLabel = label;
+    sendDirect((kind === "apply" && lines[0].startsWith("FAN_SVC") ? "" : (kind === "reset" && b.fan.active && b.fan.curve ? "" : pre)) + lines.join("\n"));
+}
 function wdConfigsTargetRig(rig) {
     statsApplyToRigs = new Set(rig ? [rig] : []);
     updateStatsApplyToToggleLabel();
@@ -8355,6 +8850,7 @@ function switchWorkerDetailTab(tab) {
         panel.classList.toggle("hidden", panel.dataset.workerTab !== tab);
     });
     if (tab === "confwizard" && workerDetailRig) confWizardOpen();
+    if (tab === "octune" && workerDetailRig) wdOcTuneOpen();
     if (tab === "configs" && workerDetailRig) {
         updateConfEditTypeUi();
         const rawEl = document.getElementById("agentconf-raw");
@@ -20181,7 +20677,7 @@ function addOcRow(row, opts) {
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockCore" value="${escapeHtml(String(r.lockCore ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="coreOffset" value="${escapeHtml(String(r.coreOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? ""))}" placeholder="blank = unchanged" title="Blank = leave the power limit unchanged, 0 = reset to the default power limit. Tool rigtune: every number field of the row can be a list, one value per GPU in GPU order ( 250,230,250 ), - leaves that GPU alone" /></td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="xbar" value="${escapeHtml(String(r.xbar ?? ""))}" placeholder="blank = unchanged" title="rigtune only, RTX 50 on Linux ( experimental ): caps the XBAR clock at this fraction of the core clock, 0.50 up to the factory ratio ( 0.60 is about 1780 MHz at 2960 MHz core ). Set on every GPU one by one ( rigtune xbar -g id ratio=.. --keep ). One value for every GPU, or a list per GPU ( 0.60,0.70 ), - leaves that GPU alone, 0 puts it back to factory. Blank = not touched." /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="xbar" value="${escapeHtml(String(r.xbar ?? ""))}" placeholder="blank = unchanged" title="rigtune only, RTX 50 on Linux ( experimental ): a ratio ( 0.50 up to the factory ratio, caps the XBAR clock at this fraction of the core clock, 0.60 is about 1780 MHz at 2960 MHz core ) or a negative number = MHz offset ( -300, rigtune xbar offset=-300 ). Set on every GPU one by one ( rigtune xbar -g id ratio=.. | offset=.. --keep ). One value for every GPU, or a list per GPU ( 0.60,-300 ), - leaves that GPU alone, 0 puts it back to factory. Blank = not touched." /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="voltage" value="${escapeHtml(String(r.voltage ?? ""))}" placeholder="blank = unchanged" title="EXPERIMENTAL - rigtune only, RTX 50 on Linux, not tested on a real card: core voltage offset in mV, -100 to 0, in 5 mV steps ( -5 = 5 mV less at every core clock, on top of the core offset ). Set on every GPU one by one ( rigtune voltage -g id offset=.. --keep ). Too low hangs the card and needs a reboot: go down 5 mV at a time. Use it with the core clock locked. One value for every GPU, or a list per GPU ( -5,-10 ), - leaves that GPU alone, 0 = back to stock. Blank = not touched." /></td>
         <td><button class="oc-remove-row" title="Remove row">&times;</button></td>
     `;
@@ -20331,8 +20827,8 @@ function collectOcRows() {
                 alert(`Row "${algo}" has an XBAR ratio, only the rigtune tool can set it - choose rigtune as the Tool or clear it.`);
                 return null;
             }
-            if (xbar.split(",").some((x) => x !== "-" && (x === "" || Number.isNaN(Number(x)) || Number(x) < 0 || Number(x) > 1))) {
-                alert(`Row "${algo}" has an XBAR ratio that is not a number from 0.50 to 1 ( 0 = factory, - = leave that GPU alone, a comma list = one per GPU ) - fix it before applying.`);
+            if (xbar.split(",").some((x) => !ocXbarTokenOk(x))) {
+                alert(`Row "${algo}" has an XBAR value that is not a ratio ( 0.50 to 1 ) or a MHz offset ( -1000 to -1 ) ( 0 = factory, - = leave that GPU alone, a comma list = one per GPU ) - fix it before applying.`);
                 return null;
             }
         }

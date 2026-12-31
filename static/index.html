@@ -2478,11 +2478,13 @@
                     <button type="button" class="worker-detail-tab wd-nav-item active" data-worker-tab="gpu">GPU</button>
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="cpu">CPU</button>
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="aux">AUX</button>
+                    <div class="wd-nav-group">Overclocking</div>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="oc">Profiles</button>
+                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="octune">OC tuning</button>
                     <div class="wd-nav-group">System</div>
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="system">General</button>
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="gpus">GPU's</button>
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="stats">Stats</button>
-                    <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="oc">Overclocking</button>
                     <div class="wd-nav-group">Configs</div>
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="configs">View/Edit</button>
                     <button type="button" class="worker-detail-tab wd-nav-item" data-worker-tab="confwizard">Config wizard</button>
@@ -2492,6 +2494,7 @@
                     <div class="worker-detail-panel hidden" data-worker-tab="cpu"><div class="worker-detail-placeholder">CPU service</div></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="aux"><div class="worker-detail-placeholder">AUX service</div></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="oc"></div>
+                    <div class="worker-detail-panel hidden" data-worker-tab="octune"></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="system"><div class="wd-info" id="wd-system-info"></div></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="gpus"><div class="wd-info wd-oc-scroll" id="wd-gpus-info"></div></div>
                     <div class="worker-detail-panel hidden" data-worker-tab="stats"><div class="wd-configs-panel">
@@ -3700,7 +3703,7 @@
                                         <th title="0 = don't lock/skip">Lock Core</th>
                                         <th>Core Offset</th>
                                         <th title="Blank = leave unchanged, 0 = reset to the default power limit">Power Limit W</th>
-                                        <th title="rigtune only ( RTX 50, Linux, experimental ): XBAR clock as a fraction of the core clock, 0.50 to the factory ratio. Set on every GPU one by one. Blank = unchanged, a list = one per GPU, - = leave that GPU, 0 = back to factory">XBAR Ratio</th>
+                                        <th title="rigtune only ( RTX 50, Linux, experimental ): a ratio of the core clock ( 0.50 to the factory ratio ) or a MHz offset ( a negative number, -1000 to -1, for example -300 ). Set on every GPU one by one. Blank = unchanged, a list = one per GPU, - = leave that GPU, 0 = back to factory">XBAR Ratio / MHz</th>
                                         <th title="EXPERIMENTAL, rigtune only ( RTX 50, Linux ): core voltage offset in mV, -100 to 0. Set on every GPU one by one. Blank = unchanged, a list = one per GPU, - = leave that GPU, 0 = back to stock">Voltage mV</th>
                                         <th></th>
                                     </tr>

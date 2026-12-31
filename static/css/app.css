@@ -12480,3 +12480,10 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 /* "← Overview" back buttons: grey, white on mouse over */
 .tab-back-btn, .profit-back, .worker-detail-bar .worker-detail-back { color: var(--text-dim); transition: color 0.12s; }
 .tab-back-btn:hover, .profit-back:hover, .worker-detail-bar .worker-detail-back:hover { color: #fff; }
+
+/* Worker panel: OC tuning tab */
+.wd-octune .wd-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px 0; }
+.wd-octune .wd-octune-table { width: 100%; table-layout: fixed; margin: 0 0 12px 0; }
+.wd-octune .wd-octune-table .oc-input { width: 100%; min-width: 0; box-sizing: border-box; }
+.wd-octune .wd-octune-secs { width: 60px; text-align: center; }
+.wd-octune .wd-octune-fanval { box-sizing: border-box; }
