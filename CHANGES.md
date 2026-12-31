@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Ubuntu agent update also replaces py-nvtool
+
+**What:** `rigcontrol_agent/install.sh` ( new install and `--update` ) now also downloads `py-nvtool/py-nvtool.py` ( checked against `SHA256SUMS` ) and replaces `/usr/sbin/py-nvtool` ( through a `.new` file and `mv` ), restarts `fan-curve.service` only when it is active, like rigtune it is a selectable file in the per file update question and is left out with `--pi`. It is installed on every worker, also one that had none. The Windows agent update already replaced `py-nvtool.py` and `rigtune.py`. The Update Agent dialog boxes for rigtune and py-nvtool still update only those.
+**Verified:** `bash -n install.sh`. Not run on a worker.
+**Note:** rerun `tools\make-sha256sums.bat`.
+
 ## Windows reset: fans are left alone with py-nvtool too
 
 **What:** the flightsheet `reset_oc` reset on Windows no longer runs `py-nvtool --setfan 0`, whichever tool the profile uses: the step is logged as "fans left alone" ( the fan service or fan curve owns them ). Before, the py-nvtool reset set the fans back to automatic. `kill-service.bat` ( stopping the agent ) still sets the fans to automatic.
