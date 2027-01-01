@@ -12497,6 +12497,5 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
     border: none !important; border-bottom: 1px solid var(--border-modal) !important; border-radius: 0 !important; background: transparent !important;
     margin: 0 -12px !important; padding: 0 12px 12px !important; box-sizing: border-box;
 }
-#ocreset-modal .cmd-body > .tab-toolbar-frame { padding-top: 12px !important; border-top: 1px solid var(--border-modal) !important; }
-#ocreset-modal .fs-toolbar-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
 #ocreset-modal #ocreset-raw { min-height: 260px; }
+.oc-subtabs { margin: 0 0 10px 0; }

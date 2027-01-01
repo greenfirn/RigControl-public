@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC Reset page: same layout classes as the Fan tab
+
+**What:** the Reset page lost its formatting ( big plain label, a bare Worker box ): its content and toolbar now use the same building blocks as the Fan / Overclock tabs ( `fs-list-toolbar` / `fs-toolbar-row` rows, `field-group` label above the control, "Apply to" worker list ), the content and the toolbar keep their own grey lines to the outer border, and the Profiles / Reset strip has a gap below it.
+**Verified:** HTML nesting only; not looked at in a browser ( the screenshot showed the old layout ).
+
 ## OC Profiles / OC Reset are sub tabs of Overclocking
 
 **What:** the menu has one **Overclocking** tab again ( it stays lit on both pages ). Inside it, a tab strip at the top of the page switches between **Profiles** ( the old Overclocking content ) and **Reset** ( the GPU reset page ). The separate "OC Profiles" / "OC Reset" menu tabs are gone.
