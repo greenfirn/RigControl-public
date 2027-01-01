@@ -8432,6 +8432,7 @@ function wdOcTuneBuild() {
                 <button type="button" class="cmd-btn" id="wd-octune-fanreset" title="Put the fans back to what they were when the settings were read ( fan-curve.service and its curve, or automatic / the fixed speed when the service was not running )">Fan reset</button>
             </div>
             <div class="wdconfig-status" id="wd-octune-status"></div>
+            <div class="input-help wd-octune-info" id="wd-octune-info"></div>
             <div class="input-help wd-octune-note">OC tuning may not be able to make changes to some settings while a miner is actively applying them, try running the miner with watchdog or similar setting turned off / no overclock settings in flightsheet.</div>
         </div>`;
     wdOcTuneEl("wd-octune-rig").addEventListener("change", (e) => { wdOcTune.rig = e.target.value; wdOcTune.sel = null; wdOcTune.focus = null; wdOcTune.algo = ""; wdOcTuneLoad(); });
@@ -8577,8 +8578,16 @@ function wdOcTuneFill() {
     set("xbar", !rt || !g ? "" : (cardCustom ? g.xbar : (g.xbarArg !== null && g.xbarArg !== undefined ? g.xbarArg : (g.xbar !== null && g.xbar !== undefined ? 0 : ""))));
     set("voltage", rt && g ? g.voltage : "");
     const b = wdOcTune.base[wdOcTune.rig];
-    const fanTxt = b && b.fan ? `Fans: fan-curve.service ${b.fan.active ? "running" : "not running"}${b.fan.curve ? `, curve ${b.fan.curve}` : ""}. ` : "";
-    wdOcTuneStatus(b ? `Current settings of ${wdOcTune.rig} read at ${b.time}${b.gpus.length ? "" : " - no GPUs found"}. ${b.profile ? `Clock locks and voltage are taken from ${b.profile}. ` : "Clock locks and voltage cannot be read from the card and no active profile row was found. "}${fanTxt}${b.algoSource ? `Algo list: ${b.algoSource}. ` : ""}Reset and Fan reset put these back` : "");
+    wdOcTuneStatus(b ? `Current settings of ${wdOcTune.rig} read at ${b.time}${b.gpus.length ? "" : " - no GPUs found"}` : "");
+    const info = wdOcTuneEl("wd-octune-info");
+    if (info) {
+        info.textContent = !b ? "" : [
+            b.profile ? `Clock locks and voltage are taken from ${b.profile}.` : "Clock locks and voltage cannot be read from the card and no overclock row was found for them.",
+            b.fan ? `Fans: fan-curve.service ${b.fan.active ? "running" : "not running"}${b.fan.curve ? `, curve ${b.fan.curve}` : ""}.` : "",
+            b.algoSource ? `Algo list: ${b.algoSource}.` : "",
+            "Reset and Fan reset put these back",
+        ].filter(Boolean).join(" ");
+    }
     if (b) wdOcTuneFanUi();
 }
 function wdOcTuneRead(force) {
@@ -8661,9 +8670,9 @@ function wdOcTuneProfileRow(rig, scriptRows, algoPick) {
     let ocName = "the worker's apply_oc script";
     if (!rows && oc) { rows = parseOcScriptRows(oc.Value || ""); ocName = `the active overclock profile ${oc.Name}`; }
     if (explicit === "__args__") {
-        // picked: the overclock the miner flags of the active flightsheet set, whatever Apply OC says
+        // picked: the overclock the miner args of the active flightsheet set, whatever Apply OC says
         const ar = block ? wdOcTuneArgsRow(block) : null;
-        return ar ? { name: `the ${ar.miner} flags of the active flightsheet`, algo: "", row: ar.row, args: true, explicit: true, restart: [] } : null;
+        return ar ? { name: `the ${ar.miner} args of the active flightsheet`, algo: "", row: ar.row, args: true, explicit: true, restart: [] } : null;
     }
     if (explicit) {
         const row = rows ? rows.find((r) => r.algoNames.some((x) => x.toLowerCase() === explicit)) : null;
@@ -8672,7 +8681,7 @@ function wdOcTuneProfileRow(rig, scriptRows, algoPick) {
     if (block && !wdOptsFromBlock(block, "gpu").apply_oc) {
         // Apply OC is off: the miner's own flags ( if any ) are the only overclock
         const ar = wdOcTuneArgsRow(block);
-        return ar ? { name: `the ${ar.miner} flags of the active flightsheet`, algo: "", row: ar.row, args: true, restart: ar.restart } : null;
+        return ar ? { name: `the ${ar.miner} args of the active flightsheet`, algo: "", row: ar.row, args: true, restart: ar.restart } : null;
     }
     if (!rows) return null;
     const fsAlgo = block ? String(extractFsRawValue(block, "ALGO") || "").toLowerCase() : "";
@@ -8690,7 +8699,7 @@ function wdOcTuneMerge(rig) {
     if (!b) return;
     const pr = wdOcTuneProfileRow(rig, b.ocRows, wdOcTune.algo);
     const auto = wdOcTune.algo ? wdOcTuneProfileRow(rig, b.ocRows, "") : pr;
-    b.autoLabel = auto ? (auto.args ? "flightsheet flags" : auto.algo) : "none";
+    b.autoLabel = auto ? (auto.args ? "flightsheet args" : auto.algo) : "none";
     b.gpus.forEach((g) => {
         const c = g._card || {};
         g.coreOffset = c.coreOffset ?? null; g.memOffset = c.memOffset ?? null; g.power = c.power ?? null;

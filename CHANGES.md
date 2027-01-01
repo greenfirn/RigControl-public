@@ -1,5 +1,25 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC tuning tab: note says "args of the active flightsheet"
+
+**What:** the content note says "the <miner> args of the active flightsheet" instead of "flags".
+**Verified:** `node --check` only.
+
+## OC tuning tab: Algo list says "flightsheet args"
+
+**What:** the Auto entry of the Algo list shows "flightsheet args" instead of "flightsheet flags".
+**Verified:** `node --check` only.
+
+## OC tuning tab: source note in the content of the tab
+
+**What:** the notes about where the locks and voltage come from, the fan setup, the Algo list and Reset are now one line in the content of the tab ( above the fixed miner note ), for example "Clock locks and voltage are taken from the wildrig-ng flags of the active flightsheet. Fans: fan-curve.service running, curve ... Algo list: 2 algos found in the worker's apply_oc script. Reset and Fan reset put these back". The title status stays only the worker and read time.
+**Verified:** `node --check` only.
+
+## OC tuning tab: title status text is only the worker and read time
+
+**What:** the status line is now just "Current settings of <worker> read at <time>". The notes about the locks and voltage source, fans, the Algo list and Reset are gone from it, they are in the content of the tab.
+**Verified:** `node --check` only.
+
 ## OC tuning tab: Tool and Tune GPUs on one line
 
 **What:** Tool and Tune GPUs share one row, below the Read GPU / Algo / Read current row.
