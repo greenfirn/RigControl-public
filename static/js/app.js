@@ -8578,7 +8578,7 @@ function wdOcTuneFill() {
     set("xbar", !rt || !g ? "" : (cardCustom ? g.xbar : (g.xbarArg !== null && g.xbarArg !== undefined ? g.xbarArg : (g.xbar !== null && g.xbar !== undefined ? 0 : ""))));
     set("voltage", rt && g ? g.voltage : "");
     const b = wdOcTune.base[wdOcTune.rig];
-    wdOcTuneStatus(b ? `Current settings of ${wdOcTune.rig} read at ${b.time}${b.gpus.length ? "" : " - no GPUs found"}` : "");
+    wdOcTuneStatus(b && !b.gpus.length ? `No GPUs found on ${wdOcTune.rig}` : "");
     const info = wdOcTuneEl("wd-octune-info");
     if (info) {
         info.textContent = !b ? "" : [

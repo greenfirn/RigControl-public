@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC tuning tab: no "Current settings of ... read at ..." in the title status
+
+**What:** the title status line no longer shows "Current settings of <worker> read at <time>". It is empty once the settings are read ( messages while reading, errors and "No GPUs found on <worker>" still show ).
+**Verified:** `node --check` only.
+
 ## OC tuning tab: note says "args of the active flightsheet"
 
 **What:** the content note says "the <miner> args of the active flightsheet" instead of "flags".
