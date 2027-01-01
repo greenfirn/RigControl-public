@@ -12491,3 +12491,12 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .wd-octune .oc-table.wd-octune-table td { width: auto; white-space: normal; padding: 4px 6px; vertical-align: bottom; }
 .wd-octune .oc-table.wd-octune-table th { text-align: left; }
 .wd-octune .oc-table.wd-octune-table .oc-input { min-width: 70px; }
+
+/* OC Reset tab: the content and the toolbar are grey lines that run into the outer border of the dialog ( like Status Log and Settings ) */
+#ocreset-modal .cmd-body > .tab-upper-frame, #ocreset-modal .cmd-body > .tab-toolbar-frame {
+    border: none !important; border-bottom: 1px solid var(--border-modal) !important; border-radius: 0 !important; background: transparent !important;
+    margin: 0 -12px !important; padding: 0 12px 12px !important; box-sizing: border-box;
+}
+#ocreset-modal .cmd-body > .tab-toolbar-frame { padding-top: 12px !important; border-top: 1px solid var(--border-modal) !important; }
+#ocreset-modal .fs-toolbar-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
+#ocreset-modal #ocreset-raw { min-height: 260px; }

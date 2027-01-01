@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overclocking split into two tabs: OC Profiles and OC Reset
+
+**What:** the Overclocking tab of the sub menu is now two tabs. **OC Profiles** is the old Overclocking tab, unchanged. **OC Reset** is new: a "GPU reset" list ( py-nvtool, rigtune, nvidia-smi, AMD hwmon / rocm-smi ), the script of the choice hidden under a centered "Raw Content" line with arrows ( editable, shown when opened ), and a toolbar at the bottom with the Worker selector ( the same "Workers / Select All / Clear Selected" list as the other tabs ) and **Send it !**. Send it writes the script text to `/usr/local/bin/gpu_reset_poststop.sh` on the chosen workers ( the scripts are the `gpu_reset-*.sh` files of `Overclocks/`, embedded as copies in `app.js`: keep both in step ). The content and the toolbar have their own grey lines that run into the outer border, like Status Log and Settings. I named the tabs "OC Profiles" / "OC Reset" because the menu also has Fan, Watchdog ...; say if you want plain "Profiles" / "Reset".
+**Verified:** `node --check`; HTML nesting; the embedded scripts equal the files in `Overclocks/` ( node ). Not run: a browser, Send it on a worker.
+**Note:** the tab has no "Confirm" box, Send it sends at once ( it only overwrites the reset script ).
+
 ## OC tuning tab: no "Current settings of ... read at ..." in the title status
 
 **What:** the title status line no longer shows "Current settings of <worker> read at <time>". It is empty once the settings are read ( messages while reading, errors and "No GPUs found on <worker>" still show ).
