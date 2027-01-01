@@ -12499,10 +12499,10 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 #oc-modal .cmd-body > .tab-upper-frame, #oc-modal .cmd-body > .tab-toolbar-frame,
 #oc-modal .cmd-body > .fs-editor-panel, #oc-modal .cmd-body > .fs-list-panel {
     background: transparent !important; box-shadow: none !important;
-    border: none !important; border-top: 2px solid var(--border-frame) !important; border-bottom: 2px solid var(--border-frame) !important; border-radius: 0 !important;
-    margin: 0 -12px 8px !important; padding: 10px 12px !important; box-sizing: border-box;
+    border: none !important; border-bottom: 2px solid var(--border-frame) !important; border-radius: 0 !important;
+    margin: 0 -12px !important; padding: 10px 12px !important; box-sizing: border-box;
 }
-#oc-modal .cmd-body > .oc-subtabs { margin: 0 -12px 8px !important; padding: 8px 12px; border-top: 2px solid var(--border-frame); border-bottom: 2px solid var(--border-frame); }
+#oc-modal .cmd-body > .oc-subtabs { margin: 0 -12px !important; padding: 0 12px 8px; border-bottom: 2px solid var(--border-frame); }
 #oc-modal .tab-toolbar-frame.oc-sub-reset .fs-toolbar-row { display: flex; flex-wrap: nowrap; align-items: flex-end; justify-content: flex-start; gap: 12px; }
 #oc-modal .tab-toolbar-frame.oc-sub-reset .cmd-btn-row { margin: 0 !important; width: auto !important; flex: 0 0 auto; }
 #oc-modal .tab-toolbar-frame.oc-sub-reset, #oc-modal .tab-upper-frame.oc-sub-reset { padding-top: 8px !important; padding-bottom: 8px !important; }
