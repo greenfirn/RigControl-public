@@ -23,6 +23,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## OC Reset methods in static/config/oc_reset.json
 
+**Order:** rigtune is the first method ( the default selection ), then py-nvtool, nvidia-smi, AMD. An `oc_reset.json` already on the server keeps the old order until it is replaced ( Update Server > replace json(s) ).
 **What:** the GPU reset methods of the OC Reset tab are no longer embedded in `app.js`. They are in `static/config/oc_reset.json`, loaded with the other config files: one entry per method in the order of the list ( `label`, `script` = the lines of the script, `file` = the `Overclocks/` example it was made from ). Add your own methods there and reload the page. Made from the four `gpu_reset-*.sh` files ( the script lines equal the files, checked in node ).
 **Infra ( like `oc_args.json` ):** own volume line in `docker-compose.yml`, a kept config json in `install.sh` ( kept on update, new entries added with `--all`, `--jsons oc_reset.json` and the Update Server "replace json(s)" list replace it ), `scripts/compare-server-files.sh`, `step-by-step.md`. There is no editor for it in Settings yet ( edit the file ).
 **Verified:** `node --check`; `bash -n install.sh`; JSON loads; the loader's joined text equals each `Overclocks/gpu_reset-*.sh` ( node ). Not run: a browser, the update.
