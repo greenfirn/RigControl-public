@@ -21307,7 +21307,7 @@ function ocResetOpen() {
     if (!OC_RESET_SCRIPTS[ocResetType]) ocResetType = Object.keys(OC_RESET_SCRIPTS)[0] || "";
     sel.value = ocResetType;
     if (!ocResetType) { const st = document.getElementById("oc-status"); if (st) st.textContent = "No reset methods: static/config/oc_reset.json is missing or empty"; return; }
-    if (!raw.value.trim()) ocResetLoadType();
+    if (!raw.value.trim()) ocResetLoadType(); else ocResetShowResets();
 }
 const OC_RESET_ITEMS = [["coreLock", "Lock Core"], ["coreOffset", "Core Offset"], ["memLock", "Lock Mem"], ["memOffset", "Mem Offset"], ["power", "Power Limit"], ["xbar", "XBAR"], ["voltage", "Voltage mV"]];
 function ocResetShowResets() {
