@@ -35,6 +35,7 @@ services:
       - ./rigcontrol-ws/static/config/miners.json:/app/static/config/miners.json:rw
       - ./rigcontrol-ws/static/config/mappings.json:/app/static/config/mappings.json:rw
       - ./rigcontrol-ws/static/config/oc_args.json:/app/static/config/oc_args.json:rw
+      - ./rigcontrol-ws/static/config/oc_reset.json:/app/static/config/oc_reset.json:rw
       - ./rigcontrol-ws/static/config/profitability.json:/app/static/config/profitability.json:rw
       - ./rigcontrol-ws/rigcontrol_config.json:/app/rigcontrol_config.json:rw
       - ./rigcontrol-ws/accessKeys.csv:/app/accessKeys.csv:rw

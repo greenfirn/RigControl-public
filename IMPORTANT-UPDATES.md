@@ -10,6 +10,7 @@ newest first.
 
 * **Dec 31, 2026**
   * **New: `static/config/oc_args.json` ( miner overclock flags ), edited in Settings > Mappings.** The worker panel OC tuning tab reads the overclock a flightsheet's miner flags set. It has its own volume line in `docker-compose.yml`.
+  * **New: `static/config/oc_reset.json` ( GPU reset methods of the new OC Reset tab ).** Same as above: own volume line in `docker-compose.yml`, so the server needs `--update --all`.
     * **what to update:** the server with `--update --all` ( a plain update stops and asks for it ), then Ctrl+F5 in the browser. The Windows server only needs a restart.
 * **Dec 30, 2026**
   * **New: the Update Agent dialog has "only update these" options: Miner scripts, Miner-control, Watchdog, Scheduler and Fan-curve.** With any of them ticked, only the ticked parts are updated on the Linux workers and the agent itself is not updated. It works with a public or a private repo as the source: with "Worker scripts: download from this server" on, the downloads come from the server's verified copy of the update location, otherwise from GitHub. The dialog checks the source once for all its commands.

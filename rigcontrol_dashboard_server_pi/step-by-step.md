@@ -57,7 +57,7 @@ options:
 * `--dir` install folder (default `~/rigcontrol-server`), `-y` do not ask questions
 * `--all` (with `--update` only) also merge the other server files: the new options are added to your `.env`, `docker-compose.yml` and `rigcontrol_config.json`, your values are kept
 * `--themes` (with `--update` only) copy the themes folder, it is a lot of files so a plain update and `--all` do not copy it. On its own (`--update --themes`) only the theme files are copied and nothing is rebuilt or restarted
-* `--jsons a.json,b.json` (with `--update`) replace those json files of `static/config` ( `coins.json`, `miners.json`, `mappings.json`, `oc_args.json`, `profitability.json`, `templates.json` ) on the server with the version from the repo, your own entries in them are lost, the old files are kept in `json-backups/`. Works with a plain update. In the dashboard: Update Server dialog > replace json(s) with latest
+* `--jsons a.json,b.json` (with `--update`) replace those json files of `static/config` ( `coins.json`, `miners.json`, `mappings.json`, `oc_args.json`, `oc_reset.json`, `profitability.json`, `templates.json` ) on the server with the version from the repo, your own entries in them are lost, the old files are kept in `json-backups/`. Works with a plain update. In the dashboard: Update Server dialog > replace json(s) with latest
 * `--caddy`, `--mos` (with `--update` only) also replace the Caddyfile / `mosquitto.conf` and recreate caddy / mosquitto, for big changes
 
 to update later, a quick update of the web files and the server program (only `rigcontrol-ws` is restarted):
@@ -99,6 +99,7 @@ what each option updates:
   * `rigcontrol-ws/static/config/miners.json` the known miner templates of Settings > Miners > Templates ( moved out of `templates.json` ), new miners and keys are added, your own edits are kept
   * `rigcontrol-ws/static/config/mappings.json` the flightsheet coin mappings of Settings > Miners > Mappings ( moved out of `templates.json` ), new entries are added, your own edits are kept
   * `rigcontrol-ws/static/config/oc_args.json` the miner overclock flags of Settings > Mappings ( which flag of each miner sets the core lock, offsets, power limit ... ), read by the worker panel OC tuning tab. It has its own volume line in `docker-compose.yml`, so the first update needs `--update --all`. New entries are added, your own edits are kept
+  * `rigcontrol-ws/static/config/oc_reset.json` the GPU reset methods of the OC Reset tab ( one entry per method: label and the script that is written as `gpu_reset_poststop.sh` on the workers ). It has its own volume line in `docker-compose.yml` ( the first update needs `--update --all` ), new entries are added, your own edits are kept
   * `rigcontrol-ws/static/config/profitability.json` the sub tabs of the Profitability tab ( api address, key parameter, call limit ), new sub tabs and keys are added, your own edits are kept
   * `rigcontrol-ws/rigcontrol_config.json` new options are added, your thresholds, notification settings and quick actions are kept
   * the other `rigcontrol-ws/` files (Dockerfile, requirements.txt and so on), `scripts/`, `guides/`, `install.sh`, `manual-setup.md`, `README.md` and `.env.example`

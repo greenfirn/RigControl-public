@@ -1,8 +1,20 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC Profiles / OC Reset are sub tabs of Overclocking
+
+**What:** the menu has one **Overclocking** tab again ( it stays lit on both pages ). Inside it, a tab strip at the top of the page switches between **Profiles** ( the old Overclocking content ) and **Reset** ( the GPU reset page ). The separate "OC Profiles" / "OC Reset" menu tabs are gone.
+**Verified:** `node --check`; HTML nesting. Not run: a browser.
+
+## OC Reset methods in static/config/oc_reset.json
+
+**What:** the GPU reset methods of the OC Reset tab are no longer embedded in `app.js`. They are in `static/config/oc_reset.json`, loaded with the other config files: one entry per method in the order of the list ( `label`, `script` = the lines of the script, `file` = the `Overclocks/` example it was made from ). Add your own methods there and reload the page. Made from the four `gpu_reset-*.sh` files ( the script lines equal the files, checked in node ).
+**Infra ( like `oc_args.json` ):** own volume line in `docker-compose.yml`, a kept config json in `install.sh` ( kept on update, new entries added with `--all`, `--jsons oc_reset.json` and the Update Server "replace json(s)" list replace it ), `scripts/compare-server-files.sh`, `step-by-step.md`. There is no editor for it in Settings yet ( edit the file ).
+**Verified:** `node --check`; `bash -n install.sh`; JSON loads; the loader's joined text equals each `Overclocks/gpu_reset-*.sh` ( node ). Not run: a browser, the update.
+**Note:** the first update needs `--update --all` ( new compose volume line ); the Windows server only needs a restart. Rerun `tools\make-sha256sums.bat`.
+
 ## Overclocking split into two tabs: OC Profiles and OC Reset
 
-**What:** the Overclocking tab of the sub menu is now two tabs. **OC Profiles** is the old Overclocking tab, unchanged. **OC Reset** is new: a "GPU reset" list ( py-nvtool, rigtune, nvidia-smi, AMD hwmon / rocm-smi ), the script of the choice hidden under a centered "Raw Content" line with arrows ( editable, shown when opened ), and a toolbar at the bottom with the Worker selector ( the same "Workers / Select All / Clear Selected" list as the other tabs ) and **Send it !**. Send it writes the script text to `/usr/local/bin/gpu_reset_poststop.sh` on the chosen workers ( the scripts are the `gpu_reset-*.sh` files of `Overclocks/`, embedded as copies in `app.js`: keep both in step ). The content and the toolbar have their own grey lines that run into the outer border, like Status Log and Settings. I named the tabs "OC Profiles" / "OC Reset" because the menu also has Fan, Watchdog ...; say if you want plain "Profiles" / "Reset".
+**What:** the Overclocking tab of the sub menu is now two tabs. **OC Profiles** is the old Overclocking tab, unchanged. **OC Reset** is new: a "GPU reset" list ( py-nvtool, rigtune, nvidia-smi, AMD hwmon / rocm-smi ), the script of the choice hidden under a centered "Raw Content" line with arrows ( editable, shown when opened ), and a toolbar at the bottom with the Worker selector ( the same "Workers / Select All / Clear Selected" list as the other tabs ) and **Send it !**. Send it writes the script text to `/usr/local/bin/gpu_reset_poststop.sh` on the chosen workers ( the methods are in `static/config/oc_reset.json`, see below ). The content and the toolbar have their own grey lines that run into the outer border, like Status Log and Settings. I named the tabs "OC Profiles" / "OC Reset" because the menu also has Fan, Watchdog ...; say if you want plain "Profiles" / "Reset".
 **Verified:** `node --check`; HTML nesting; the embedded scripts equal the files in `Overclocks/` ( node ). Not run: a browser, Send it on a worker.
 **Note:** the tab has no "Confirm" box, Send it sends at once ( it only overwrites the reset script ).
 
