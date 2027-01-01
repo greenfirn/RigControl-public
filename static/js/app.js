@@ -11454,8 +11454,7 @@ function switchViewTab(tabName) {
         scheduleRender();
     }
     document.querySelectorAll(".view-tab").forEach((tab) => {
-        // Overclocking has two sub tabs ( Profiles and Reset ), the menu tab stays lit on both
-        tab.classList.toggle("active", tab.dataset.tabPanel === (tabName === "ocreset" ? "overclocking" : tabName));
+        tab.classList.toggle("active", tab.dataset.tabPanel === tabName);
     });
     document.querySelectorAll(".view-tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
@@ -11482,7 +11481,6 @@ function switchViewTab(tabName) {
     if (tabName === "gpus") renderGpusTab();
     if (tabName === "cpus") renderCpusTab();
     if (tabName === "profitability") loadProfitability(true);
-    if (tabName === "ocreset") ocResetOpen();
     applyActiveTabDefaultWidth(true);
     updateActionStats();
 }
@@ -20103,9 +20101,7 @@ function initFan() {
     document.getElementById("btn-fan-delete")?.addEventListener("click", fanDeleteProfile);
     document.getElementById("btn-fan-send-it")?.addEventListener("click", fanSendIt);
     document.getElementById("btn-fan-remove-service")?.addEventListener("click", fanRemoveService);
-    document.querySelectorAll(".oc-subtabs [data-oc-sub]").forEach((b) => b.addEventListener("click", () => {
-        if (b.dataset.ocSub === "ocreset") switchViewTab("ocreset"); else openOverclocksModal();
-    }));
+    document.querySelectorAll(".oc-subtabs [data-oc-sub]").forEach((b) => b.addEventListener("click", () => ocSubShow(b.dataset.ocSub === "ocreset")));
     document.getElementById("ocreset-type")?.addEventListener("change", ocResetLoadType);
     document.getElementById("btn-ocreset-send")?.addEventListener("click", ocResetSend);
     document.getElementById("ocreset-raw")?.addEventListener("input", () => autoGrowTextareaKeepScroll(document.getElementById("ocreset-raw")));
@@ -21294,6 +21290,15 @@ async function deleteOverclock() {
 // the GPU reset methods come from static/config/oc_reset.json ( loaded with the other config files ): { key: { label, file, text } }
 let OC_RESET_SCRIPTS = {};
 let ocResetType = "py-nvtool";
+function ocSubShow(reset) {
+    // Overclocking has two sub tabs inside the same page ( same width and style ): Profiles and Reset
+    const m = document.getElementById("oc-modal");
+    if (!m) return;
+    m.classList.toggle("oc-show-reset", !!reset);
+    m.querySelectorAll(".oc-subtabs [data-oc-sub]").forEach((b) => b.classList.toggle("active", (b.dataset.ocSub === "ocreset") === !!reset));
+    const st = document.getElementById("oc-status");
+    if (reset) ocResetOpen(); else if (st) st.textContent = "";
+}
 function ocResetOpen() {
     const sel = document.getElementById("ocreset-type");
     const raw = document.getElementById("ocreset-raw");
@@ -21301,7 +21306,7 @@ function ocResetOpen() {
     sel.innerHTML = Object.keys(OC_RESET_SCRIPTS).map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(OC_RESET_SCRIPTS[k].label)}</option>`).join("");
     if (!OC_RESET_SCRIPTS[ocResetType]) ocResetType = Object.keys(OC_RESET_SCRIPTS)[0] || "";
     sel.value = ocResetType;
-    if (!ocResetType) { const st = document.getElementById("ocreset-status"); if (st) st.textContent = "No reset methods: static/config/oc_reset.json is missing or empty"; return; }
+    if (!ocResetType) { const st = document.getElementById("oc-status"); if (st) st.textContent = "No reset methods: static/config/oc_reset.json is missing or empty"; return; }
     if (!raw.value.trim()) ocResetLoadType();
 }
 const OC_RESET_ITEMS = [["coreLock", "Lock Core"], ["coreOffset", "Core Offset"], ["memLock", "Lock Mem"], ["memOffset", "Mem Offset"], ["power", "Power Limit"], ["xbar", "XBAR"], ["voltage", "Voltage mV"]];
@@ -21322,7 +21327,7 @@ function ocResetLoadType() {
     if (!ocResetType) return;
     raw.value = OC_RESET_SCRIPTS[ocResetType].text;
     autoGrowTextareaKeepScroll(raw);
-    const st = document.getElementById("ocreset-status");
+    const st = document.getElementById("oc-status");
     if (st) st.textContent = `Script of Overclocks/${OC_RESET_SCRIPTS[ocResetType].file}`;
     ocResetShowResets();
 }
@@ -21339,6 +21344,7 @@ function ocResetSend() {
 function openOverclocksModal() {
     closeCmdModal();
     switchViewTab("overclocking");
+    ocSubShow(false);
     loadOverclocks();
     loadWallets();
     populateWdAlgoSuggestions();

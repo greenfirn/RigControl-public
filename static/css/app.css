@@ -12492,10 +12492,15 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 .wd-octune .oc-table.wd-octune-table th { text-align: left; }
 .wd-octune .oc-table.wd-octune-table .oc-input { min-width: 70px; }
 
-/* OC Reset tab: the content and the toolbar are grey lines that run into the outer border of the dialog ( like Status Log and Settings ) */
-#ocreset-modal .cmd-body > .tab-upper-frame, #ocreset-modal .cmd-body > .tab-toolbar-frame {
+/* Overclocking sub tabs: Profiles and Reset are in the same page ( #oc-modal ), so the width and style are the same; the parts of the other sub tab are hidden */
+#oc-modal:not(.oc-show-reset) .oc-sub-reset { display: none !important; }
+#oc-modal.oc-show-reset .oc-sub-profiles { display: none !important; }
+#oc-modal .cmd-body > .tab-upper-frame.oc-sub-reset, #oc-modal .cmd-body > .tab-toolbar-frame.oc-sub-reset {
     border: none !important; border-bottom: 1px solid var(--border-modal) !important; border-radius: 0 !important; background: transparent !important;
     margin: 0 -12px !important; padding: 0 12px 12px !important; box-sizing: border-box;
 }
-#ocreset-modal #ocreset-raw { min-height: 260px; }
+#oc-modal #ocreset-type { width: 260px; max-width: 100%; }
+#oc-modal .oc-sub-reset .oc-algo-apply-group { flex: 0 0 auto; width: auto; }
+#oc-modal #ocreset-raw-group, #oc-modal .oc-sub-reset .wdconfig-raw-section { width: 100%; box-sizing: border-box; }
+#oc-modal #ocreset-raw { width: 100%; box-sizing: border-box; min-height: 320px; font-size: 12px; }
 .oc-subtabs { margin: 0 0 10px 0; }

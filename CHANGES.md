@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC Reset page: list width and the script box fills the width
+
+**What:** the GPU reset list is 260 px wide instead of stretching over the page, and the Raw Content script box fills the full width ( it was a narrow column ).
+**Verified:** CSS appended only, not looked at in a browser ( from the screenshot ).
+
 ## OC Reset page: what each reset method resets
 
 **What:** under the GPU reset list a line says what the chosen method resets and what it does not, for example "Resets: Lock Core, Core Offset, Lock Mem, Mem Offset, Power Limit, XBAR, Voltage mV. Not reset: XBAR, Voltage mV." It comes from `resets` ( and an optional `note` ) of each method in `oc_reset.json`: py-nvtool = locks, offsets, power limit; rigtune = the same plus XBAR and voltage offset; nvidia-smi = locks and power limit only ( it cannot set offsets, XBAR or voltage ); AMD = clocks and voltage ( overdrive table ) and power limit. Fans are not mentioned.
@@ -13,6 +18,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 ## OC Profiles / OC Reset are sub tabs of Overclocking
 
 **What:** the menu has one **Overclocking** tab again ( it stays lit on both pages ). Inside it, a tab strip at the top of the page switches between **Profiles** ( the old Overclocking content ) and **Reset** ( the GPU reset page ). The separate "OC Profiles" / "OC Reset" menu tabs are gone.
+**Fix:** Reset was a separate page, so it lost the Overclocking width, grey borders and button styles ( all scoped to `#oc-modal` ). It is now inside the same `#oc-modal` page; the sub tab only hides / shows the Profiles parts or the Reset parts, so both use the same width, resize handle and frames.
 **Verified:** `node --check`; HTML nesting. Not run: a browser.
 
 ## OC Reset methods in static/config/oc_reset.json

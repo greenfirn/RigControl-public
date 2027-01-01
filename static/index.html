@@ -3192,66 +3192,6 @@
             </div>
         </div>
     </div>
-    <div class="view-tab-panel hidden" id="ocreset-modal" data-tab-panel="ocreset">
-        <div class="cmd-dialog">
-            <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
-            <div class="cmd-header">
-                <span class="cmd-target">GPU reset script</span>
-                <span id="ocreset-status" class="wdconfig-status"></span>
-            </div>
-            <div class="cmd-body">
-                <div class="wiz-tabs oc-subtabs">
-                    <button type="button" class="wiz-tab" data-oc-sub="overclocking">Profiles</button>
-                    <button type="button" class="wiz-tab active" data-oc-sub="ocreset">Reset</button>
-                </div>
-                <div class="tab-upper-frame">
-                    <div class="section-header">- Writes /usr/local/bin/gpu_reset_poststop.sh on the workers: the script that puts the clocks, offsets and power limit back ( run by miner-control when the flightsheet has RESET_OC on, or by hand )</div>
-                    <div class="fs-list-toolbar">
-                        <div class="fs-toolbar-row fs-toolbar-row-top">
-                            <div class="field-group oc-algo-apply-group">
-                                <label for="ocreset-type">GPU reset</label>
-                                <select id="ocreset-type" class="cmd-select oc-algo-apply-select" title="Which tool the reset script uses on the worker: rigtune, py-nvtool, nvidia-smi ( NVIDIA ) or the AMD hwmon / rocm-smi one. The methods are in static/config/oc_reset.json"></select>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="input-help" id="ocreset-resets"></div>
-                    <div class="coins-raw-sep" data-raw-group="ocreset-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the script">
-                        <span class="coins-raw-line"></span>
-                        <span class="coins-raw-arrow">&#9660;</span>
-                        <span class="coins-raw-label">Raw Content</span>
-                        <span class="coins-raw-arrow">&#9660;</span>
-                        <span class="coins-raw-line"></span>
-                    </div>
-                    <div id="ocreset-raw-group" hidden>
-                        <div class="wdconfig-raw-section">
-                            <label for="ocreset-raw" class="fs-raw-label">GPU reset script ( sent as it is )</label>
-                            <textarea id="ocreset-raw" class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea" spellcheck="false" placeholder="Loading the reset script..."></textarea>
-                        </div>
-                    </div>
-                </div>
-                <div class="tab-toolbar-frame">
-                    <div class="fs-list-toolbar">
-                        <div class="fs-toolbar-row fs-toolbar-row-top">
-                            <div class="field-group fs-apply-to-group svc-apply-to" data-key="ocreset">
-                                <label>Apply to</label>
-                                <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the reset script is sent to. Defaults to whatever's selected in the main worker list.">Workers</button>
-                                <div class="fs-apply-to-list hidden svc-apply-to-list">
-                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
-                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
-                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
-                                    <div class="fs-apply-to-sep"></div>
-                                    <div class="fs-apply-to-workers svc-apply-to-workers"></div>
-                                </div>
-                            </div>
-                            <div class="cmd-btn-row">
-                                <button class="cmd-btn send-it" id="btn-ocreset-send" title="Write this reset script to /usr/local/bin/gpu_reset_poststop.sh on the chosen workers">Send it !</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
     <div class="view-tab-panel hidden" id="fan-modal" data-tab-panel="fan">
         <div class="cmd-dialog">
             <div class="dialog-resize-handle-right" title="Drag to resize width"></div>
@@ -3773,7 +3713,52 @@
                     <button type="button" class="wiz-tab active" data-oc-sub="overclocking">Profiles</button>
                     <button type="button" class="wiz-tab" data-oc-sub="ocreset">Reset</button>
                 </div>
-                <div class="fs-editor-panel">
+                <div class="tab-upper-frame oc-sub-reset">
+                    <div class="section-header">- Writes /usr/local/bin/gpu_reset_poststop.sh on the workers: the script that puts the clocks, offsets and power limit back ( run by miner-control when the flightsheet has RESET_OC on, or by hand )</div>
+                    <div class="fs-list-toolbar">
+                        <div class="fs-toolbar-row fs-toolbar-row-top">
+                            <div class="field-group oc-algo-apply-group">
+                                <label for="ocreset-type">GPU reset</label>
+                                <select id="ocreset-type" class="cmd-select oc-algo-apply-select" title="Which tool the reset script uses on the worker: rigtune, py-nvtool, nvidia-smi ( NVIDIA ) or the AMD hwmon / rocm-smi one. The methods are in static/config/oc_reset.json"></select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="input-help" id="ocreset-resets"></div>
+                    <div class="coins-raw-sep" data-raw-group="ocreset-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the script">
+                        <span class="coins-raw-line"></span>
+                        <span class="coins-raw-arrow">&#9660;</span>
+                        <span class="coins-raw-label">Raw Content</span>
+                        <span class="coins-raw-arrow">&#9660;</span>
+                        <span class="coins-raw-line"></span>
+                    </div>
+                    <div id="ocreset-raw-group" hidden>
+                        <div class="wdconfig-raw-section">
+                            <label for="ocreset-raw" class="fs-raw-label">GPU reset script ( sent as it is )</label>
+                            <textarea id="ocreset-raw" class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea" spellcheck="false" placeholder="Loading the reset script..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-toolbar-frame oc-sub-reset">
+                    <div class="fs-list-toolbar">
+                        <div class="fs-toolbar-row fs-toolbar-row-top">
+                            <div class="field-group fs-apply-to-group svc-apply-to" data-key="ocreset">
+                                <label>Apply to</label>
+                                <button type="button" class="fs-apply-to-toggle svc-apply-to-toggle" title="Choose which worker(s) the reset script is sent to. Defaults to whatever's selected in the main worker list.">Workers</button>
+                                <div class="fs-apply-to-list hidden svc-apply-to-list">
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-workers-option" title="Use whatever's selected in the main worker list">-Workers-</div>
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-select-all" title="Select every worker">-Select All-</div>
+                                    <div class="fs-apply-to-item fs-apply-to-special svc-apply-to-clear" title="Uncheck all specific workers below">-Clear Selected-</div>
+                                    <div class="fs-apply-to-sep"></div>
+                                    <div class="fs-apply-to-workers svc-apply-to-workers"></div>
+                                </div>
+                            </div>
+                            <div class="cmd-btn-row">
+                                <button class="cmd-btn send-it" id="btn-ocreset-send" title="Write this reset script to /usr/local/bin/gpu_reset_poststop.sh on the chosen workers">Send it !</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="fs-editor-panel oc-sub-profiles">
                     <div class="wdconfig-settings-panel" id="oc-settings-panel">
                         <div class="section-header">* Best to use the miner's own overclocking commands when available, This is meant to be a backup option.</div>
                         <div class="section-header">- Overclocks are only used when the flightsheet has APPLY_OC enabled.</div>
@@ -3805,7 +3790,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="tab-toolbar-frame">
+                <div class="tab-toolbar-frame oc-sub-profiles">
                 <div class="oc-list-toolbar">
                     <div class="oc-toolbar-row oc-cmd-preview-row oc-cmd-collapsed" id="oc-cmd-preview-row">
                         <div class="field-group oc-cmd-preview-field">
@@ -3882,7 +3867,7 @@
                     </div>
                 </div>
                 </div>
-                <div class="fs-list-panel">
+                <div class="fs-list-panel oc-sub-profiles">
                         <div class="oc-search-row">
                             <select id="oc-algo-filter" class="cmd-select" title="Filter the list to a single Apply Algo">
                                 <option value="">All algos</option>
