@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC Reset page: what each reset method resets
+
+**What:** under the GPU reset list a line says what the chosen method resets and what it does not, for example "Resets: Lock Core, Core Offset, Lock Mem, Mem Offset, Power Limit, XBAR, Voltage mV. Not reset: XBAR, Voltage mV." It comes from `resets` ( and an optional `note` ) of each method in `oc_reset.json`: py-nvtool = locks, offsets, power limit; rigtune = the same plus XBAR and voltage offset; nvidia-smi = locks and power limit only ( it cannot set offsets, XBAR or voltage ); AMD = clocks and voltage ( overdrive table ) and power limit. Fans are not mentioned.
+**Verified:** `node --check`; JSON loads; the entries were read from the reset scripts ( what each one runs ). Not run: a browser.
+
 ## OC Reset page: same layout classes as the Fan tab
 
 **What:** the Reset page lost its formatting ( big plain label, a bare Worker box ): its content and toolbar now use the same building blocks as the Fan / Overclock tabs ( `fs-list-toolbar` / `fs-toolbar-row` rows, `field-group` label above the control, "Apply to" worker list ), the content and the toolbar keep their own grey lines to the outer border, and the Profiles / Reset strip has a gap below it.

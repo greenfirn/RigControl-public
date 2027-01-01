@@ -1,5 +1,5 @@
 {
-  "_help": "GPU reset methods of the OC Reset tab ( Overclocks tab next to OC Profiles ). One entry per method, in the order of the list: label = the name in the list, script = the lines of the script that is sent ( written as /usr/local/bin/gpu_reset_poststop.sh on the workers, a plain text with \\n is fine too ), file = the example file of the Overclocks folder it was made from. Add your own methods here, then reload the page.",
+  "_help": "GPU reset methods of the OC Reset tab ( Overclocks tab next to OC Profiles ). One entry per method, in the order of the list: label = the name in the list, script = the lines of the script that is sent ( written as /usr/local/bin/gpu_reset_poststop.sh on the workers, a plain text with \\n is fine too ), resets = what the method puts back ( coreLock, coreOffset, memLock, memOffset, power, xbar, voltage: 1 or 0, shown under the list ), note = an extra line, file = the example file of the Overclocks folder it was made from. Add your own methods here, then reload the page.",
   "py-nvtool": {
     "label": "py-nvtool",
     "file": "gpu_reset-Nvidia(py-nvtool).sh",
@@ -140,7 +140,16 @@
       "# GPU0=150W, GPU1=default power limit, GPU2=100W, GPU3=skipped entirely",
       "# (left untouched), GPU4=320W",
       "#sudo /usr/local/bin/gpu_reset_poststop.sh 150 0 100 1 320"
-    ]
+    ],
+    "resets": {
+      "coreLock": 1,
+      "coreOffset": 1,
+      "memLock": 1,
+      "memOffset": 1,
+      "power": 1,
+      "xbar": 0,
+      "voltage": 0
+    }
   },
   "rigtune": {
     "label": "rigtune",
@@ -281,7 +290,16 @@
       "# GPU0=150W, GPU1=default power limit, GPU2=100W, GPU3=skipped entirely",
       "# (left untouched), GPU4=320W",
       "#sudo /usr/local/bin/gpu_reset_poststop.sh 150 0 100 1 320"
-    ]
+    ],
+    "resets": {
+      "coreLock": 1,
+      "coreOffset": 1,
+      "memLock": 1,
+      "memOffset": 1,
+      "power": 1,
+      "xbar": 1,
+      "voltage": 1
+    }
   },
   "nvidia-smi": {
     "label": "nvidia-smi",
@@ -418,7 +436,17 @@
       "# GPU0=150W, GPU1=default power limit, GPU2=100W, GPU3=skipped entirely",
       "# (left untouched), GPU4=320W",
       "sudo /usr/local/bin/gpu_reset_poststop.sh 150 0 100 1 320"
-    ]
+    ],
+    "resets": {
+      "coreLock": 1,
+      "coreOffset": 0,
+      "memLock": 1,
+      "memOffset": 0,
+      "power": 1,
+      "xbar": 0,
+      "voltage": 0
+    },
+    "note": "nvidia-smi cannot set clock offsets, XBAR or voltage, so it cannot reset them either"
   },
   "amd": {
     "label": "AMD ( hwmon / rocm-smi )",
@@ -539,6 +567,16 @@
       "sudo chmod +x /usr/local/bin/gpu_reset_poststop.sh",
       "sudo chmod +x /usr/local/bin/gpu_reset_poststop.sh",
       "sudo /usr/local/bin/gpu_reset_poststop.sh"
-    ]
+    ],
+    "resets": {
+      "coreLock": 1,
+      "coreOffset": 1,
+      "memLock": 1,
+      "memOffset": 1,
+      "power": 1,
+      "xbar": 0,
+      "voltage": 1
+    },
+    "note": "AMD: the overdrive table ( clocks and voltage ) is reset"
   }
 }

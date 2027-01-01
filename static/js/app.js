@@ -351,7 +351,7 @@ async function loadTemplatesConfig() {
             for (const [k, v] of Object.entries(rj && typeof rj === "object" && !Array.isArray(rj) ? rj : {})) {
                 if (k.startsWith("_") || !v || typeof v !== "object") continue;
                 const text = Array.isArray(v.script) ? v.script.join("\n") : (typeof v.script === "string" ? v.script : "");
-                if (text.trim()) out[k] = { label: String(v.label || k), file: String(v.file || "oc_reset.json"), text: text.endsWith("\n") ? text : text + "\n" };
+                if (text.trim()) out[k] = { label: String(v.label || k), file: String(v.file || "oc_reset.json"), resets: v.resets && typeof v.resets === "object" ? v.resets : null, note: String(v.note || ""), text: text.endsWith("\n") ? text : text + "\n" };
             }
             OC_RESET_SCRIPTS = out;
         }
@@ -21304,6 +21304,16 @@ function ocResetOpen() {
     if (!ocResetType) { const st = document.getElementById("ocreset-status"); if (st) st.textContent = "No reset methods: static/config/oc_reset.json is missing or empty"; return; }
     if (!raw.value.trim()) ocResetLoadType();
 }
+const OC_RESET_ITEMS = [["coreLock", "Lock Core"], ["coreOffset", "Core Offset"], ["memLock", "Lock Mem"], ["memOffset", "Mem Offset"], ["power", "Power Limit"], ["xbar", "XBAR"], ["voltage", "Voltage mV"]];
+function ocResetShowResets() {
+    const el = document.getElementById("ocreset-resets");
+    const m = OC_RESET_SCRIPTS[ocResetType];
+    if (!el) return;
+    if (!m || !m.resets) { el.textContent = m && m.note ? m.note : ""; return; }
+    const yes = OC_RESET_ITEMS.filter(([k]) => m.resets[k]).map(([, l]) => l);
+    const no = OC_RESET_ITEMS.filter(([k]) => !m.resets[k]).map(([, l]) => l);
+    el.textContent = `Resets: ${yes.length ? yes.join(", ") : "nothing"}.${no.length ? ` Not reset: ${no.join(", ")}.` : ""}${m.note ? " " + m.note : ""}`;
+}
 function ocResetLoadType() {
     const sel = document.getElementById("ocreset-type");
     const raw = document.getElementById("ocreset-raw");
@@ -21314,6 +21324,7 @@ function ocResetLoadType() {
     autoGrowTextareaKeepScroll(raw);
     const st = document.getElementById("ocreset-status");
     if (st) st.textContent = `Script of Overclocks/${OC_RESET_SCRIPTS[ocResetType].file}`;
+    ocResetShowResets();
 }
 function ocResetSend() {
     if (viewOnlyMode) return;
