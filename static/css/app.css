@@ -12496,8 +12496,8 @@ html[data-stat-banner="1"] #action-stats-bar .stat-panel { border-color: color-m
 #oc-modal:not(.oc-show-reset) .oc-sub-reset { display: none !important; }
 #oc-modal.oc-show-reset .oc-sub-profiles { display: none !important; }
 #oc-modal .cmd-body > .tab-upper-frame.oc-sub-reset, #oc-modal .cmd-body > .tab-toolbar-frame.oc-sub-reset {
-    border: none !important; border-bottom: 1px solid var(--border-modal) !important; border-radius: 0 !important; background: transparent !important;
-    margin: 0 -12px !important; padding: 0 12px 12px !important; box-sizing: border-box;
+    border: 2px solid var(--border-frame) !important; border-radius: 6px !important; background: transparent !important;
+    margin: 0 0 8px 0 !important; padding: 8px !important; box-sizing: border-box;
 }
 #oc-modal #ocreset-type { width: 260px; max-width: 100%; }
 #oc-modal .oc-sub-reset .oc-algo-apply-group { flex: 0 0 auto; width: auto; }

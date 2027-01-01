@@ -3724,19 +3724,6 @@
                         </div>
                     </div>
                     <div class="input-help" id="ocreset-resets"></div>
-                    <div class="coins-raw-sep" data-raw-group="ocreset-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the script">
-                        <span class="coins-raw-line"></span>
-                        <span class="coins-raw-arrow">&#9660;</span>
-                        <span class="coins-raw-label">Raw Content</span>
-                        <span class="coins-raw-arrow">&#9660;</span>
-                        <span class="coins-raw-line"></span>
-                    </div>
-                    <div id="ocreset-raw-group" hidden>
-                        <div class="wdconfig-raw-section">
-                            <label for="ocreset-raw" class="fs-raw-label">GPU reset script ( sent as it is )</label>
-                            <textarea id="ocreset-raw" class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea" spellcheck="false" placeholder="Loading the reset script..."></textarea>
-                        </div>
-                    </div>
                 </div>
                 <div class="tab-toolbar-frame oc-sub-reset">
                     <div class="fs-list-toolbar">
@@ -3755,6 +3742,19 @@
                             <div class="cmd-btn-row">
                                 <button class="cmd-btn send-it" id="btn-ocreset-send" title="Write this reset script to /usr/local/bin/gpu_reset_poststop.sh on the chosen workers">Send it !</button>
                             </div>
+                        </div>
+                    </div>
+                    <div class="coins-raw-sep" data-raw-group="ocreset-raw-group" role="button" tabindex="0" aria-expanded="false" title="Show / hide the script">
+                        <span class="coins-raw-line"></span>
+                        <span class="coins-raw-arrow">&#9660;</span>
+                        <span class="coins-raw-label">Raw Content</span>
+                        <span class="coins-raw-arrow">&#9660;</span>
+                        <span class="coins-raw-line"></span>
+                    </div>
+                    <div id="ocreset-raw-group" hidden>
+                        <div class="wdconfig-raw-section">
+                            <label for="ocreset-raw" class="fs-raw-label">GPU reset script ( sent as it is )</label>
+                            <textarea id="ocreset-raw" class="wdconfig-script-textarea wdconfig-logwatcher-script-textarea" spellcheck="false" placeholder="Loading the reset script..."></textarea>
                         </div>
                     </div>
                 </div>
