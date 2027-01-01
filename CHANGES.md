@@ -18,7 +18,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 ## OC Profiles / OC Reset are sub tabs of Overclocking
 
 **What:** the menu has one **Overclocking** tab again ( it stays lit on both pages ). Inside it, a tab strip at the top of the page switches between **Profiles** ( the old Overclocking content ) and **Reset** ( the GPU reset page ). The separate "OC Profiles" / "OC Reset" menu tabs are gone.
-**Fix:** Reset was a separate page, so it lost the Overclocking width, grey borders and button styles ( all scoped to `#oc-modal` ). It is now inside the same `#oc-modal` page; the sub tab only hides / shows the Profiles parts or the Reset parts, so both use the same width, resize handle and frames. The sections on Profiles and Reset ( sub tab strip, content, toolbar, list ) are separated by straight grey lines that run into the outer border of the dialog; on Reset the Raw Content is below the toolbar.
+**Fix:** Reset was a separate page, so it lost the Overclocking width, grey borders and button styles ( all scoped to `#oc-modal` ). It is now inside the same `#oc-modal` page; the sub tab only hides / shows the Profiles parts or the Reset parts, so both use the same width, resize handle and frames. The sections on Profiles and Reset ( sub tab strip, content, toolbar, list ) each have a grey line above and below that runs into the outer border of the dialog ( no side edges ); on Reset the Raw Content is below the toolbar.
 **Verified:** `node --check`; HTML nesting. Not run: a browser.
 
 ## OC Reset methods in static/config/oc_reset.json
