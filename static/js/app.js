@@ -67,21 +67,6 @@ const TEMPLATES_CONFIG = {
             "        MEM_OFFSET=%Memory Clock Offset%\n" +
             "        POWER_LIMIT=%Power Limit%\n" +
             "        ;;\n",
-        apply_script_footer:
-            "    *)\n" +
-            "        echo \"No OC profile defined for algo '$ALGO' - add a row for it in the dashboard's Overclock module\"\n" +
-            "        exit 1\n" +
-            "        ;;\n" +
-            "esac\n" +
-            "\n" +
-            "echo \"Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT\"\n" +
-            "PY_ARGS=(--setmem \"$MEM\" --setmemoffset \"$MEM_OFFSET\" --setcore \"$CORE\" --setcoreoffset \"$CORE_OFFSET\")\n" +
-            "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
-            "    PY_ARGS+=(--setpl \"$POWER_LIMIT\")\n" +
-            "fi\n" +
-            "py-nvtool \"${PY_ARGS[@]}\"\n" +
-            "EOF\n" +
-            "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
         apply_script_footer_rigtune:
             "    *)\n" +
             "        echo \"No OC profile defined for algo '$ALGO' - add a row for it in the dashboard's Overclock module\"\n" +
@@ -3608,7 +3593,7 @@ function initOcCmdPreviewToggle() {
     const flip = () => {
         const hidden = row.classList.toggle("oc-cmd-collapsed");
         const ar = hidden ? "\u25BC" : "\u25B2";
-        lbl.textContent = ar + ` Manual - ${typeof ocTool === "string" ? ocTool : "py-nvtool"} Command (selected algo) ` + ar;
+        lbl.textContent = ar + ` Manual - ${typeof ocTool === "string" ? ocTool : "rigtune"} Command (selected algo) ` + ar;
     };
     lbl.addEventListener("click", flip);
     lbl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
@@ -8084,7 +8069,7 @@ function wdOcBuildPanel() {
         <div class="wd-active" data-wd="active"></div>
         <div class="wd-oc-cmd-row">
             <div class="field-group wd-oc-cmd-field">
-                <label for="wd-oc-cmd" title="py-nvtool command line for the selected profile's apply algo (first row when -save only-)">Manual - py-nvtool Command (selected algo)</label>
+                <label for="wd-oc-cmd" title="rigtune command line for the selected profile's apply algo (first row when -save only-)">Manual - rigtune Command (selected algo)</label>
                 <div class="fs-field-input-with-btn">
                     <textarea id="wd-oc-cmd" rows="2" spellcheck="false" class="fs-field-input wd-oc-cmd-input" autocomplete="off" title="Power limit: blank = left unchanged, 0 = reset to the default power limit. One command line, the same as the Overclock apply script runs. Drag the bottom corner to resize. Editable - edits here do not change the profile, and are overwritten if you switch profile or apply algo."></textarea>
                 </div>
@@ -8092,8 +8077,8 @@ function wdOcBuildPanel() {
             <div class="field-group wd-oc-cmd-send-group">
                 <label class="wd-oc-cmd-send-spacer">&nbsp;</label>
                 <div class="wd-oc-cmd-btns">
-                    <button type="button" class="fs-copy-json-btn" id="btn-wd-oc-copy-cmd" title="Copy the py-nvtool command line to clipboard">&#128203;</button>
-                    <button type="button" class="cmd-btn send-it" id="btn-wd-oc-send-cmd" title="Send this py-nvtool command to the chosen worker(s) - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
+                    <button type="button" class="fs-copy-json-btn" id="btn-wd-oc-copy-cmd" title="Copy the rigtune command line to clipboard">&#128203;</button>
+                    <button type="button" class="cmd-btn send-it" id="btn-wd-oc-send-cmd" title="Send this rigtune command to the chosen worker(s) - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
                 </div>
             </div>
         </div>
@@ -8317,10 +8302,6 @@ function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool, xb
         const all = `rigtune set ${a.join(" ")}`;
         return dl ? `( ${all} ) &` : all;
     }
-    // one call: py-nvtool orders the settings itself ( offsets around the clock locks )
-    let line = `py-nvtool --setmem ${mem} --setmemoffset ${memOffset} --setcore ${core} --setcoreoffset ${coreOffset}`;
-    if (String(powerLimit ?? "") !== "") line += ` --setpl ${powerLimit}`;
-    return line;
 }
 function wdOcUpdateCmd() {
     const out = document.getElementById("wd-oc-cmd");
@@ -8363,7 +8344,7 @@ function wdOcSend() {
         sendDirect(text);
     }
 }
-// ---- Worker panel: OC tuning ( apply / test / reset on one GPU or all GPUs of a worker, Linux: rigtune or py-nvtool )
+// ---- Worker panel: OC tuning ( apply / test / reset on one GPU or all GPUs of a worker, Linux: rigtune )
 const wdOcTune = { rig: "", panelRig: "", sel: null, focus: null, algo: "", tool: "rigtune", base: {}, built: false };
 let pendingOcTuneRig = null;
 function wdOcTunePanel() {
@@ -8395,9 +8376,8 @@ function wdOcTuneBuild() {
             </div>
             <div class="wd-toolbar wd-octune-gpurow">
                 <label for="wd-octune-tool">Tool</label>
-                <select class="cmd-select" id="wd-octune-tool" title="The tool that sets the clocks on the worker ( Linux ). XBAR and voltage are rigtune only">
+                <select class="cmd-select" id="wd-octune-tool" title="The tool that sets the clocks on the worker ( Linux )">
                     <option value="rigtune">rigtune</option>
-                    <option value="py-nvtool">py-nvtool</option>
                 </select>
                 <label>Tune GPUs:</label>
                 <div class="field-group fs-apply-to-group wd-apply-to-group">
@@ -8477,7 +8457,7 @@ function wdOcTuneBuild() {
         wdOcTuneGpuLabel();
         wdOcTuneFill();
     });
-    wdOcTuneEl("wd-octune-tool").addEventListener("change", (e) => { wdOcTune.tool = e.target.value; wdOcTuneToolUi(); });
+    wdOcTuneEl("wd-octune-tool").addEventListener("change", (e) => { wdOcTune.tool = "rigtune"; wdOcTuneToolUi(); });
     wdOcTuneEl("wd-octune-read").addEventListener("click", () => wdOcTuneRead(true));
     wdOcTuneEl("wd-octune-algo").addEventListener("change", (e) => { wdOcTune.algo = e.target.value; wdOcTuneMerge(wdOcTune.rig); wdOcTuneAlgoList(); wdOcTuneFill(); });
     wdOcTuneEl("wd-octune-readgpu").addEventListener("change", (e) => { wdOcTune.focus = Number(e.target.value); wdOcTuneFill(); });
@@ -8500,7 +8480,6 @@ function wdOcTuneFanUi() {
     if (mode === "static" && /:/.test(el.value)) el.value = "";
 }
 function wdOcTuneToolUi() {
-    // XBAR and voltage are rigtune only: with py-nvtool their columns are hidden and cleared
     const rt = wdOcTune.tool === "rigtune";
     ["xbar", "voltage"].forEach((f) => {
         const el = document.querySelector(`[data-octune="${f}"]`);
@@ -8913,14 +8892,6 @@ function wdOcTuneApplyLines(tool, gpus, vl) {
             if (a.length) L.push(`rigtune set -g ${id} ${a.join(" ")}`);
             if (v.xbar !== "") L.push("sleep 1", v.xbar === 0 ? `rigtune xbar -g ${id} reset` : `rigtune xbar -g ${id} ${ocXbarArg(v.xbar)} --keep`);
             if (v.voltage !== "" && v.voltage !== 0) L.push("sleep 1", `rigtune voltage -g ${id} offset=${v.voltage} --keep`);
-        } else {
-            const a = [];
-            if (v.lockCore !== "") a.push(`--setcore ${v.lockCore}`);
-            if (v.coreOffset !== "") a.push(`--setcoreoffset ${v.coreOffset}`);
-            if (v.lockMem !== "") a.push(`--setmem ${v.lockMem}`);
-            if (v.memOffset !== "") a.push(`--setmemoffset ${v.memOffset}`);
-            if (v.power !== "") a.push(`--setpl ${v.power}`);
-            if (a.length) L.push(`py-nvtool -i ${id} ${a.join(" ")}`);
         }
     });
     return L;
@@ -8940,18 +8911,12 @@ function wdOcTuneRestoreLines(tool, gpus) {
             const fromArgs = g.xbarArg !== null && g.xbarArg !== undefined && g.xbarArg !== 0;
             L.push("sleep 1", custom ? `rigtune xbar -g ${id} ratio=${g.xbar} --keep` : (fromArgs ? `rigtune xbar -g ${id} ${ocXbarArg(g.xbarArg)} --keep` : `rigtune xbar -g ${id} reset`));
             if (g.voltage) L.push("sleep 1", `rigtune voltage -g ${id} offset=${g.voltage} --keep`);
-        } else {
-            const a = [`--setcore ${g.lockCore || 0}`, `--setmem ${g.lockMem || 0}`];
-            if (g.coreOffset !== null && g.coreOffset !== undefined) a.push(`--setcoreoffset ${g.coreOffset}`);
-            if (g.memOffset !== null && g.memOffset !== undefined) a.push(`--setmemoffset ${g.memOffset}`);
-            if (g.power !== null && g.power !== undefined) a.push(`--setpl ${Math.round(g.power)}`);
-            L.push(`py-nvtool -i ${id} ${a.join(" ")}`);
         }
     });
     return L;
 }
 function wdOcTuneDefaultLines(tool, gpus) {
-    return gpus.map((g) => (tool === "rigtune" ? `rigtune reset -g ${g.index}` : `py-nvtool -i ${g.index} --reset`));
+    return gpus.map((g) => `rigtune reset -g ${g.index}`);
 }
 function wdOcTuneRun(kind) {
     if (!wdOcTune.rig || viewOnlyMode) return;
@@ -8992,7 +8957,7 @@ function wdOcTuneRun(kind) {
     sendDirect(text);
 }
 function wdOcTuneFanStatic(tool, gpus, pct) {
-    return gpus.map((g) => (tool === "rigtune" ? `rigtune set -g ${g.index} fan=${pct}` : `py-nvtool -i ${g.index} --setfan ${pct}`));
+    return gpus.map((g) => `rigtune set -g ${g.index} fan=${pct}`);
 }
 const WD_FAN_STOP = 'if systemctl is-active --quiet fan-curve.service 2>/dev/null; then sudo systemctl stop fan-curve.service; for _ in $(seq 1 20); do systemctl is-active --quiet fan-curve.service 2>/dev/null || break; sleep 0.25; done; fi';
 function wdOcTuneFanCurveLines(curve) {
@@ -14793,11 +14758,10 @@ const UPDATE_AGENT_EXTRAS = [
     ["update-agent-x-watchdog", "Watchdog", () => WD_INSTALL_CMD],
     ["update-agent-x-scheduler", "Scheduler", () => SCHED_INSTALL_CMD],
     ["update-agent-x-fan", "Fan-curve", () => FAN_INSTALL_CMD],
-    ["update-agent-x-rigtune", "rigtune", () => updateAgentRawCmd("tools/rigtune/rigtune.py", 'sudo install -m 755 "$f" /usr/local/bin/rigtune && sudo chmod 755 /usr/local/bin/rigtune')],
-    ["update-agent-x-pynvtool", "py-nvtool", () => updateAgentRawCmd("py-nvtool/py-nvtool.py", 'sudo install -m 755 "$f" /usr/sbin/py-nvtool.new && sudo mv -f /usr/sbin/py-nvtool.new /usr/sbin/py-nvtool && { systemctl is-active --quiet fan-curve.service && sudo systemctl restart fan-curve.service || true; }')],
+    ["update-agent-x-rigtune", "rigtune", () => updateAgentRawCmd("tools/rigtune/rigtune.py", 'sudo install -m 755 "$f" /usr/local/bin/rigtune && sudo chmod 755 /usr/local/bin/rigtune && { systemctl is-active --quiet fan-curve.service 2>/dev/null && sudo systemctl restart fan-curve.service; true; }')],
 ];
-// rigtune and py-nvtool are also updated on Windows workers ( windows.tools.update <tool>: one file into the agent folder, checked against SHA256SUMS, nothing restarted )
-const UPDATE_AGENT_WIN_TOOLS = { "update-agent-x-rigtune": "rigtune", "update-agent-x-pynvtool": "py-nvtool" };
+// rigtune is also updated on Windows workers ( windows.tools.update <tool>: one file into the agent folder, checked against SHA256SUMS, nothing restarted )
+const UPDATE_AGENT_WIN_TOOLS = { "update-agent-x-rigtune": "rigtune" };
 function updateAgentExtrasChosen() {
     return UPDATE_AGENT_EXTRAS.filter(([id]) => document.getElementById(id)?.checked);
 }
@@ -14856,7 +14820,7 @@ async function runUpdateAgentDetected(all) {
     const todo = extras.length ? [] : UPDATE_AGENT_KINDS.filter(([k]) => groups[k].length);   // any box ticked: only the ticked options, the agent is not updated
     const winExtras = extras.filter(([id]) => UPDATE_AGENT_WIN_TOOLS[id]);
     if (extras.length && !groups.full.length && !(winExtras.length && groups.windows.length)) {
-        alert("The extra updates ( miner scripts, Miner-control, watchdog ) need a full Linux agent worker ( rigtune and py-nvtool also a Windows one ): none of the chosen workers reported one.");
+        alert("The extra updates ( miner scripts, Miner-control, watchdog ) need a full Linux agent worker ( rigtune also a Windows one ): none of the chosen workers reported one.");
         return;
     }
     if (!todo.length && !extras.length) {
@@ -19315,7 +19279,7 @@ function initScheduler() {
 }
 const FAN_SCRIPT_PATH = "/usr/local/bin/gpu_apply_fans.sh";
 const FAN_CURVE_EXAMPLE = "30:30,40:45,50:65,55:90,65:100";
-const FAN_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/py-nvtool/install_fan-curve.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"Fan-control/py-nvtool/install_fan-curve.sh\" {print $1}')  $f\" | sha256sum -c - && bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
+const FAN_INSTALL_CMD = "f=$(mktemp); curl -fsSL \"https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/rigtune/install_fan-curve.sh\" -o \"$f\" && echo \"$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2==\"Fan-control/rigtune/install_fan-curve.sh\" {print $1}')  $f\" | sha256sum -c - && bash \"$f\"; rc=$?; rm -f \"$f\"; (exit $rc)";
 const FAN_REMOVE_CMD = 'sudo systemctl disable --now fan-curve.service 2>/dev/null; sudo rm -f /etc/systemd/system/fan-curve.service /usr/local/bin/fan_curve.py; sudo systemctl daemon-reload; sudo systemctl reset-failed fan-curve.service 2>/dev/null; echo "fan-curve.service stopped, disabled and removed ( the GPU fans go back to automatic control )"';
 const FAN_SCRIPT_HEADER =
     "#!/bin/bash\n" +
@@ -19360,7 +19324,7 @@ const FAN_SCRIPT_FOOTER =
     "        done\n" +
     "    fi\n" +
     "    echo \"Setting fans for algo '${ALGO:-none}': ${FAN_VALUE}%\"\n" +
-    "    py-nvtool --setfan \"$FAN_VALUE\"\n" +
+    "    rigtune set fan=\"$FAN_VALUE\"\n" +
     "elif [[ \"$FAN_MODE\" == \"curve\" ]]; then\n" +
     "    FAN_SVC=/etc/systemd/system/fan-curve.service\n" +
     "    if [[ -f \"$FAN_SVC\" ]]; then\n" +
@@ -21010,11 +20974,11 @@ async function copyOcCmdPreviewToClipboard() {
         setTimeout(() => {
             btn.classList.remove("copied", "copy-failed");
             btn.innerHTML = original;
-            btn.title = "Copy the py-nvtool command line to clipboard";
+            btn.title = "Copy the rigtune command line to clipboard";
         }, 1500);
     }
     if (!copied) {
-        console.error("Unable to copy py-nvtool command to clipboard - no clipboard API available and the execCommand fallback also failed");
+        console.error("Unable to copy rigtune command to clipboard - no clipboard API available and the execCommand fallback also failed");
     }
 }
 function sendOcCmdPreview() {
@@ -21118,12 +21082,10 @@ function collectOcRows() {
     }
     return rows;
 }
-// the tool a profile applies with: rigtune ( default for a new profile ) or py-nvtool ( a saved script without the marker ), kept in the script as "# OC_TOOL=rigtune"
+// the tool a profile applies with: rigtune ( the only one ), kept in the script as "# OC_TOOL=rigtune"
 let ocTool = "rigtune";
 function ocToolFromScript(scriptText) {
-    const m = (scriptText || "").match(/^[ \t]*#[ \t]*OC_TOOL[ \t]*=[ \t]*(\S+)/m);
-    if (!String(scriptText || "").trim()) return "rigtune";   // a new profile
-    return m && m[1] === "rigtune" ? "rigtune" : "py-nvtool";
+    return "rigtune";
 }
 function ocWithTool(scriptText, tool) {
     let text = String(scriptText || "").replace(/^[ \t]*#[ \t]*OC_TOOL[ \t]*=.*\n?/gm, "");
@@ -21141,7 +21103,7 @@ function ocToolUpdateUi() {
 }
 function onOcToolSelectChange() {
     const sel = document.getElementById("oc-tool-select");
-    ocTool = sel && sel.value === "rigtune" ? "rigtune" : "py-nvtool";
+    ocTool = "rigtune";
     ocToolUpdateUi();
     rebuildOcRawFromRows();
 }
@@ -21166,7 +21128,7 @@ function buildOcScriptFromRows() {
             "Memory Clock Offset": r.memOffset,
         });
     }
-    return body + (ocTool === "rigtune" && ocCfg.apply_script_footer_rigtune ? ocCfg.apply_script_footer_rigtune : ocCfg.apply_script_footer);
+    return body + ocCfg.apply_script_footer_rigtune;
 }
 function getOcCurrentAlgoNames() {
     const names = [];
@@ -21381,7 +21343,7 @@ async function deleteOverclock() {
 }
 // the GPU reset methods come from static/config/oc_reset.json ( loaded with the other config files ): { key: { label, file, text } }
 let OC_RESET_SCRIPTS = {};
-let ocResetType = "py-nvtool";
+let ocResetType = "rigtune-reset";
 function ocSubShow(reset) {
     // Overclocking has two sub tabs inside the same page ( same width and style ): Profiles and Reset
     const m = document.getElementById("oc-modal");
@@ -29075,7 +29037,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("oc-name").value = '';
         selectedOverclockId = null;
         ocCurrentOverclockingId = "";
-        ocTool = "py-nvtool";
+        ocTool = "rigtune";
         ocToolUpdateUi();
         ocApplyToRigs.clear();
         updateOcApplyToToggleLabel();

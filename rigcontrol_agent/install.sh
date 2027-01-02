@@ -150,7 +150,7 @@ file_desc() {
         rigcontrol_agent-service.sh) echo "python venv + systemd service, starts / re-starts the agent" ;;
         rigcontrol_scheduler.sh)     echo "/usr/local/bin/rigcontrol_scheduler.py + rigcontrol_scheduler.service, not enabled or started" ;;
         py-nvtool.py)                echo "/usr/sbin/py-nvtool ( py-nvtool/py-nvtool.py, replaced ), fan-curve.service is restarted only if it is active" ;;
-        rigtune.py)                  echo "/usr/local/bin/rigtune ( tools/rigtune, the test option for overclocking ), not used unless a profile selects it" ;;
+        rigtune.py)                  echo "/usr/local/bin/rigtune ( tools/rigtune, overclocking and the fan curve ), fan-curve.service is restarted only if it is active" ;;
     esac
 }
 
@@ -617,6 +617,8 @@ for f in "${PRE[@]}"; do
                 echo "error: could not install /usr/local/bin/rigtune, stopping (files are in $WORK_DIR)" >&2
                 exit 1
             fi
+            # the fan daemon loads rigtune only when it starts
+            if systemctl is-active --quiet fan-curve.service 2>/dev/null; then systemctl restart fan-curve.service && echo "   fan-curve.service restarted"; fi
             echo "   rigtune done ($(/usr/local/bin/rigtune --version 2>&1 | head -n1))"
             ;;
     esac

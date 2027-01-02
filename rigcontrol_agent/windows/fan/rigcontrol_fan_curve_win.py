@@ -1,18 +1,18 @@
 """
-rigcontrol_fan_curve_win.py - NVML-based fan curve daemon, Windows copy of Fan-control/py-nvtool fan_curve.py ( same curve code ).
+rigcontrol_fan_curve_win.py - NVML-based fan curve daemon, Windows copy of Fan-control/rigtune fan_curve.py ( same curve code ).
 Started, stopped and restarted by the RigControl agent ( rigcontrol_fan_control_win.py ), runs as its own process, output goes to
 fan-curve.log in this folder. Resets fans to automatic control on exit ( Ctrl+C / Ctrl+Break ).
-NVML bindings come from py-nvtool.py in the agent folder ( the folder above this fan folder ). GPU passthrough detection ( vfio-pci ) is Linux only, there is nothing
-to detect on Windows so it never pauses. Differences to the Linux file: the default py-nvtool path and Ctrl+Break handling.
+NVML access comes from rigtune.py in the agent folder ( the folder above this fan folder ). GPU passthrough detection ( vfio-pci ) is Linux only, there is nothing
+to detect on Windows so it never pauses. Differences to the Linux file: the default rigtune path and Ctrl+Break handling.
 """
 import argparse
-import ast
+import importlib.machinery
+import importlib.util
 import os
 import signal
 import socket
 import sys
 import time
-import types
 import builtins
 
 
@@ -22,41 +22,66 @@ def print(*args, **kwargs):
     builtins.print(time.strftime("%Y-%m-%d %H:%M:%S"), *args, **kwargs)
 
 
-# Upstream py-nvtool (https://github.com/Akisoft41/py-nvtool), installed per its README:
-#   sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool  ( the RigControl copy, upstream v0.2.0 with the offsets applied first on a clock reset )
-DEFAULT_NVTOOL_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "py-nvtool.py")
+# rigtune.py in the agent folder ( Update Agent > rigtune, windows.tools.update rigtune ):
+DEFAULT_RIGTUNE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "rigtune.py")
 
-# Set in main() by load_nvtool()
+# Set in main() by load_rigtune()
 nv = None
 
-def load_nvtool(path):
-    """Load upstream py-nvtool as a library.
+class RigtuneNvml:
+    """The few NVML calls the daemon makes, on top of rigtune's driver layer ( a GPU handle is rigtune's Gpu object )."""
+    NVML_TEMPERATURE_GPU = 0
 
-    py-nvtool has no `if __name__ == "__main__"` guard: its CLI (nvmlInit,
-    sys.argv parsing, sys.exit, nvmlShutdown) runs at module level, so a plain
-    import would execute it with *our* argv. Instead, parse the file and execute
-    only its definitions (imports, constants, classes, functions), skipping the
-    top-level CLI blocks. Works with any upstream version without editing it.
-    """
-    with open(path, "rb") as f:
-        source = f.read()
-    tree = ast.parse(source, filename=path)
-    keep = (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.AsyncFunctionDef,
-            ast.ClassDef, ast.Assign, ast.AnnAssign, ast.AugAssign)
-    tree.body = [node for node in tree.body if isinstance(node, keep)]
-    module = types.ModuleType("py_nvtool")
-    module.__file__ = path
-    sys.modules["py_nvtool"] = module
-    exec(compile(tree, path, "exec"), module.__dict__)
-    required = ("nvmlInit", "nvmlShutdown", "NVMLError", "NVML_TEMPERATURE_GPU",
-                "nvmlDeviceGetCount", "nvmlDeviceGetHandleByIndex",
-                "nvmlDeviceGetName", "nvmlDeviceGetTemperature",
-                "nvmlDeviceGetNumFans", "nvmlDeviceSetFanSpeed_v2",
-                "nvmlDeviceSetDefaultFanSpeed_v2")
-    missing = [name for name in required if not hasattr(module, name)]
+    def __init__(self, module):
+        self.rt = module
+        self.NVMLError = module.DriverError
+        self.driver = None
+        self.gpus = {}
+
+    def nvmlInit(self):
+        self.driver = self.rt.Driver()
+        self.driver.call("Init_v2")
+        self.gpus = {gpu.index: gpu for gpu in self.driver.gpus()}
+
+    def nvmlShutdown(self):
+        driver, self.driver, self.gpus = self.driver, None, {}
+        if driver is not None:
+            driver.call("Shutdown")
+
+    def nvmlDeviceGetCount(self):
+        return self.driver.fetch("DeviceGetCount_v2")
+
+    def nvmlDeviceGetHandleByIndex(self, index):
+        if index not in self.gpus:
+            raise self.NVMLError("DeviceGetHandleByIndex", 0, f"GPU {index} did not open")
+        return self.gpus[index]
+
+    def nvmlDeviceGetName(self, handle):
+        return handle.name
+
+    def nvmlDeviceGetTemperature(self, handle, sensor):
+        return handle.temperature()
+
+    def nvmlDeviceGetNumFans(self, handle):
+        return handle.fan_count()
+
+    def nvmlDeviceSetFanSpeed_v2(self, handle, fan, percent):
+        handle.fan_fixed(fan, int(percent))
+
+    def nvmlDeviceSetDefaultFanSpeed_v2(self, handle, fan):
+        handle.fan_auto(fan)
+
+def load_rigtune(path):
+    """Load rigtune.py as a library ( it has a __main__ guard, importing it runs nothing ). The file can be named rigtune or rigtune.py."""
+    loader = importlib.machinery.SourceFileLoader("rigtune", path)
+    spec = importlib.util.spec_from_loader("rigtune", loader)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["rigtune"] = module
+    loader.exec_module(module)
+    missing = [name for name in ("Driver", "DriverError") if not hasattr(module, name)]
     if missing:
         raise ImportError(f"{path} is missing: {', '.join(missing)}")
-    return module
+    return RigtuneNvml(module)
 # Default temp(C) -> fan(%) curve. Edit to taste, or override with --curve.
 DEFAULT_CURVE = [
     (30, 30),
@@ -274,19 +299,19 @@ def main():
                          help="After this many failures in a row (temperature read or fan "
                               "write) on a GPU: reset its fans to AUTO and stop controlling "
                               "it until the service is restarted (default: 10, 0 disables)")
-    parser.add_argument("--nvtool", type=str,
-                         default=os.environ.get("NVTOOL_PATH", DEFAULT_NVTOOL_PATH),
-                         help="Path to upstream py-nvtool "
-                              f"(default: {DEFAULT_NVTOOL_PATH}, or $NVTOOL_PATH)")
+    parser.add_argument("--rigtune", type=str,
+                         default=os.environ.get("RIGTUNE_PATH", DEFAULT_RIGTUNE_PATH),
+                         help="Path to rigtune.py "
+                              f"(default: {DEFAULT_RIGTUNE_PATH}, or $RIGTUNE_PATH)")
     args = parser.parse_args()
     curve = parse_curve(args.curve) if args.curve else DEFAULT_CURVE
     global nv
     try:
-        nv = load_nvtool(args.nvtool)
+        nv = load_rigtune(args.rigtune)
     except (OSError, SyntaxError, ImportError) as error:
-        print(f"[FAN] FATAL: could not load py-nvtool from {args.nvtool}: {error}")
+        print(f"[FAN] FATAL: could not load rigtune from {args.rigtune}: {error}")
         sys.exit(1)
-    print(f"[FAN] Using py-nvtool: {args.nvtool}")
+    print(f"[FAN] Using rigtune: {args.rigtune}")
     signal.signal(signal.SIGINT, _handle_signal)
     signal.signal(signal.SIGTERM, _handle_signal)
     if hasattr(signal, "SIGBREAK"):

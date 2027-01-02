@@ -63,13 +63,13 @@ def save_settings(d):
 
 def build_args(d=None):
     d = d or load_settings()
-    nvt = os.path.join(ROOT, "py-nvtool.py")
+    rt = os.path.join(ROOT, "rigtune.py")
     cmd = [sys.executable, DAEMON]
     for k, flag in FLAGS.items():
         cmd += [flag, d[k]]
     cmd += ["--curve", d["curve"]]
-    if os.path.isfile(nvt):
-        cmd += ["--nvtool", nvt]
+    if os.path.isfile(rt):
+        cmd += ["--rigtune", rt]
     return cmd
 
 
@@ -236,7 +236,7 @@ def fan_profiles(text):
 
 def apply_fans(algo=""):
     """gpu_apply_fans.sh [algo]: the algo's setting, else the default. A fixed percent stops the curve and sets the fans with
-    py-nvtool, a curve is written to the settings and the curve restarted when it changed ( or started when it is not running )"""
+    rigtune, a curve is written to the settings and the curve restarted when it changed ( or started when it is not running )"""
     algo = str(algo or "").strip()
     if algo == "0":
         algo = ""
@@ -254,13 +254,12 @@ def apply_fans(algo=""):
         if running():
             _log("Fan mode is 'percent' - stopping the fan curve so it doesn't override the fan percent...")
             stop()
-        nvt = mc._find_tool(["py-nvtool", "py-nvtool.py"], "PY_NVTOOL_PATH", [os.path.join(ROOT, "py-nvtool.py")])
-        if not nvt:
-            _log("py-nvtool not found - fan percent not applied")
+        rt = mc._find_rigtune()
+        if not rt:
+            _log("rigtune not found - fan percent not applied")
             return False
         _log(f"Setting fans for algo '{algo or 'none'}': {value}%")
-        cmd = [nvt] if nvt.lower().endswith(".exe") else [sys.executable, nvt]
-        return mc._run_tool(f"py-nvtool --setfan {value}", cmd + ["--setfan", value], nvtool=True, tag="FAN")
+        return mc._run_tool(f"rigtune set fan={value}", rt + ["set", f"fan={value}"], nvtool=True, tag="FAN")
     if mode == "curve":
         d = load_settings()
         if not d["installed"]:

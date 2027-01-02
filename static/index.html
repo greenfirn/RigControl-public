@@ -1063,7 +1063,7 @@
                 <div class="input-help update-agent-gap" id="update-agent-groups"></div>
                 <div class="input-help update-agent-gap">Update = the selected workers, Update all = every worker the dashboard knows. Each worker gets the update for the agent it runs ( detected from what it reports ).</div>
                 <div class="update-agent-gap" id="update-agent-extra">
-                    <div class="input-help">Only update these ( rigtune and py-nvtool also on Windows workers, the rest on the Linux workers ), with one ticked the agent itself is not updated:</div>
+                    <div class="input-help">Only update these ( rigtune also on Windows workers, the rest on the Linux workers ), with one ticked the agent itself is not updated:</div>
                     <div class="update-agent-extra-row">
                     <label class="checkbox-label" title="Writes the miner scripts ( lib/ install, config and start scripts ) on the workers: Miner-scripts/write-script-files.sh. Restart the miner services afterwards.">
                         <input type="checkbox" id="update-agent-x-scripts"> <span class="checkbox-text">Miner scripts</span>
@@ -1080,11 +1080,8 @@
                     <label class="checkbox-label" title="Installs / updates the fan-curve script ( gpu_apply_fans.sh ), keeps your fan profiles.">
                         <input type="checkbox" id="update-agent-x-fan"> <span class="checkbox-text">Fan-curve</span>
                     </label>
-                    <label class="checkbox-label" title="Installs / updates rigtune ( tools/rigtune ) to /usr/local/bin/rigtune, the test option for overclocking profiles. On Windows workers rigtune.py in the agent folder is replaced.">
+                    <label class="checkbox-label" title="Installs / updates rigtune ( tools/rigtune ) to /usr/local/bin/rigtune, used by overclocking profiles and the fan curve ( fan-curve.service is restarted if it is active ). On Windows workers rigtune.py in the agent folder is replaced.">
                         <input type="checkbox" id="update-agent-x-rigtune"> <span class="checkbox-text">rigtune</span>
-                    </label>
-                    <label class="checkbox-label" title="Replaces /usr/sbin/py-nvtool with the repo copy ( same order as rigtune, --reset ), restarts fan-curve.service only if it is active. On Windows workers py-nvtool.py in the agent folder is replaced.">
-                        <input type="checkbox" id="update-agent-x-pynvtool"> <span class="checkbox-text">py-nvtool</span>
                     </label>
                     </div>
                     <div class="input-help" id="update-agent-extra-note"></div>
@@ -3719,7 +3716,7 @@
                         <div class="fs-toolbar-row fs-toolbar-row-top">
                             <div class="field-group oc-algo-apply-group">
                                 <label for="ocreset-type">GPU reset</label>
-                                <select id="ocreset-type" class="cmd-select oc-algo-apply-select" title="Which tool the reset script uses on the worker: rigtune, py-nvtool, nvidia-smi ( NVIDIA ) or the AMD hwmon / rocm-smi one. The methods are in static/config/oc_reset.json"></select>
+                                <select id="ocreset-type" class="cmd-select oc-algo-apply-select" title="Which tool the reset script uses on the worker: rigtune, nvidia-smi ( NVIDIA ) or the AMD hwmon / rocm-smi one. The methods are in static/config/oc_reset.json"></select>
                             </div>
                         </div>
                     </div>
@@ -3796,7 +3793,7 @@
                 <div class="oc-list-toolbar">
                     <div class="oc-toolbar-row oc-cmd-preview-row oc-cmd-collapsed" id="oc-cmd-preview-row">
                         <div class="field-group oc-cmd-preview-field">
-                            <label id="oc-cmd-preview-toggle" class="oc-cmd-preview-toggle" role="button" tabindex="0" title="Click to show or hide the py-nvtool command line for whichever algorithm row above is currently focused/selected">&#9660; Manual - py-nvtool Command (selected algo) &#9660;</label>
+                            <label id="oc-cmd-preview-toggle" class="oc-cmd-preview-toggle" role="button" tabindex="0" title="Click to show or hide the rigtune command line for whichever algorithm row above is currently focused/selected">&#9660; Manual - rigtune Command (selected algo) &#9660;</label>
                             <div class="fs-field-input-with-btn">
                                 <textarea id="oc-cmd-preview" rows="2" spellcheck="false" class="fs-field-input oc-cmd-preview-input" autocomplete="off" title="Power limit: blank = left unchanged, 0 = reset to the default power limit, gpu reset will apply default power limit when no power limit is specified before miner is loaded. One command line, the same as the Overclock apply script runs. Drag the bottom corner to resize. Editable - edits here do not change the algorithm rows above, and are overwritten if you switch to another row or edit its values."></textarea>
                             </div>
@@ -3804,8 +3801,8 @@
                         <div class="field-group oc-cmd-preview-send-group">
                             <label class="oc-cmd-preview-send-label-spacer">&nbsp;</label>
                             <div class="oc-cmd-preview-btns">
-                                <button type="button" class="fs-copy-json-btn" id="btn-oc-copy-cmd-preview" title="Copy the py-nvtool command line to clipboard">&#128203;</button>
-                                <button class="cmd-btn send-it" id="btn-oc-send-cmd-preview" title="Send this py-nvtool command directly to the selected workers, using the Apply to selection and Confirm checkbox below - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
+                                <button type="button" class="fs-copy-json-btn" id="btn-oc-copy-cmd-preview" title="Copy the rigtune command line to clipboard">&#128203;</button>
+                                <button class="cmd-btn send-it" id="btn-oc-send-cmd-preview" title="Send this rigtune command directly to the selected workers, using the Apply to selection and Confirm checkbox below - copies to Send Cmd for review when Confirm is checked, sends immediately otherwise">Send it !</button>
                             </div>
                         </div>
                     </div>
@@ -3842,7 +3839,6 @@
                             <label for="oc-tool-select">Tool</label>
                             <select id="oc-tool-select" class="cmd-select oc-algo-apply-select" title="The tool this profile applies the overclock with on the worker. It must be installed on the worker ( tools/rigtune ), the worker's gpu_apply_ocs.sh is replaced when this profile is sent.">
                                 <option value="rigtune">rigtune</option>
-                                <option value="py-nvtool">py-nvtool</option>
                             </select>
                         </div>
                         <div class="cmd-btn-row">
