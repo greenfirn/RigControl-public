@@ -909,6 +909,8 @@ def _handle_command(raw, via_all=False):
                 mc_result = miner_control.apply_service_calls(command, socket.gethostname())
             elif miner_control.handles_oc_script(command):
                 mc_result = miner_control.save_oc_script(command)
+            elif miner_control.handles_reset_script(command):
+                mc_result = miner_control.save_reset_script(command)
             else:
                 if FAN_CONTROL_AVAILABLE:
                     mc_result = fan_control.handle(command)

@@ -1,5 +1,12 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Windows agent: the Reset tab's method ( rigtune / py-nvtool / nvidia-smi ) is used for the GPU reset
+
+**What:** the Overclocking > Reset tab can now be applied to Windows workers. The agent does not run the bash script, it keeps it as `gpu_reset_poststop.sh` in the miner-control folder and reads which tool it uses ( rigtune, py-nvtool or nvidia-smi, from the lines that are not comments ). The GPU reset after a miner stop ( flightsheet RESET_OC ) then uses that tool: rigtune ( falls back to py-nvtool when rigtune.py is not found ), py-nvtool, or nvidia-smi ( locked clocks only ). Before a Reset was sent, or for a script with no known tool ( AMD ), it is the same as before: the tool of the overclock profile ( `# OC_TOOL=` ).
+**Also:** the rigtune reset on Windows logs `XBAR and core voltage offset are not reset: rigtune sets them on Linux only` for each GPU ( nothing is attempted, so nothing can fail ).
+**Verified:** `ast.parse` of both files; the tee regex and the tool detection against the four scripts in `oc_reset.json` ( rigtune, py-nvtool, nvidia-smi found, amd = none ). Not run: the agent on Windows.
+**Note:** update the Windows agent ( Update Agent > Windows ). `SHA256SUMS` needs regenerating ( `tools\make-sha256sums.bat` ).
+
 ## miner-control: a failed GPU reset no longer stops it
 
 **What:** `miner-control.sh` runs with `set -e`, so when `/usr/local/bin/gpu_reset_poststop.sh` returned non zero in the two places it was called without a guard ( the miner stop paths with `RESET_OC` on ), miner-control exited / failed its stop. Those calls now log `WARNING: GPU reset failed ( exit N ) - carrying on` and continue; the two `RESET_OC_ON_IDLE` calls already carried on and now log the same warning.

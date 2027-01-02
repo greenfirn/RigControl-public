@@ -722,6 +722,48 @@ def save_oc_script(raw):
     return 0, f"overclock profiles saved ( {len(algos)} algo patterns: {', '.join(algos) if algos else 'none found'} )"
 
 
+RESET_SCRIPT = os.path.join(MC_DIR, "gpu_reset_poststop.sh")
+_RESET_TEE_RE = re.compile(r"tee\s+/usr/local/bin/gpu_reset_poststop\.sh\s*>\s*/dev/null\s*<<\s*'?EOF'?[ \t]*\r?\n(.*?)\r?\n[ \t]*EOF[ \t]*(?:\r?\n|$)", re.S)
+
+
+def handles_reset_script(raw):
+    return bool(_RESET_TEE_RE.search(raw or ""))
+
+
+def _reset_method_of(body):
+    """The tool a GPU reset script uses ( from the lines that are not comments ): rigtune, py-nvtool, nvidia-smi or "" """
+    code = "\n".join(ln for ln in (body or "").splitlines() if not ln.lstrip().startswith("#"))
+    for name in ("rigtune", "py-nvtool", "nvidia-smi"):
+        if re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", code):
+            return name
+    return ""
+
+
+def _reset_method():
+    try:
+        with open(RESET_SCRIPT, "r", encoding="utf-8", errors="replace") as f:
+            return _reset_method_of(f.read())
+    except Exception:
+        return ""
+
+
+def save_reset_script(raw):
+    """The GPU reset script of the Overclocking > Reset tab ( the same command Ubuntu workers get ) is not run here: it is kept as
+    gpu_reset_poststop.sh in the agent folder and its tool ( rigtune, py-nvtool or nvidia-smi ) is the one the GPU reset after a miner stop uses. ( returncode, text )"""
+    m = _RESET_TEE_RE.search(raw or "")
+    if not m:
+        return 1, "no GPU reset script found in the command"
+    body = m.group(1).replace("\r\n", "\n").strip("\n") + "\n"
+    if len(body) > 500_000:
+        return 1, "the GPU reset script is too large"
+    tmp = RESET_SCRIPT + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(body)
+    os.replace(tmp, RESET_SCRIPT)
+    method = _reset_method_of(body)
+    return 0, f"GPU reset method saved: {method or 'unknown, the tool of the overclock profile is used'}"
+
+
 _OC_KEYS = ("CORE", "CORE_OFFSET", "MEM", "MEM_OFFSET", "POWER_LIMIT", "XBAR_RATIO", "VOLTAGE_OFFSET")
 
 
@@ -874,11 +916,22 @@ def gpu_reset(power_limit=""):
         else:
             nvt_cmd = None
             _log("[GPU-RESET] py-nvtool not found: clock offsets and fans can not be reset, only the locked clocks")
-        rt_cmd = _find_rigtune() if _oc_uses_rigtune() else None
-        if rt_cmd:
-            _log("[GPU-RESET] the overclock profile uses rigtune: the reset is made with rigtune")
-        elif _oc_uses_rigtune():
-            _log("[GPU-RESET] the overclock profile uses rigtune but rigtune was not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ), py-nvtool is used")
+        method = _reset_method()
+        if method == "py-nvtool":
+            rt_cmd = None
+            _log("[GPU-RESET] reset method from the Reset tab: py-nvtool")
+        elif method == "nvidia-smi":
+            rt_cmd = None
+            nvt_cmd = None
+            _log("[GPU-RESET] reset method from the Reset tab: nvidia-smi ( locked clocks only )")
+        else:
+            want_rt = method == "rigtune" or (not method and _oc_uses_rigtune())
+            rt_cmd = _find_rigtune() if want_rt else None
+            src = "reset method from the Reset tab" if method else "the overclock profile uses"
+            if rt_cmd:
+                _log(f"[GPU-RESET] {src} rigtune: the reset is made with rigtune")
+            elif want_rt:
+                _log(f"[GPU-RESET] {src} rigtune but rigtune was not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ), py-nvtool is used")
         _log("[GPU-RESET] Starting GPU reset sequence...")
         ids = []
         for _ in range(10):
@@ -899,6 +952,7 @@ def gpu_reset(power_limit=""):
                 for opt in ("core-offset=0", "mem-offset=0", "mem=auto", "core=auto"):
                     warnings += 0 if _run_tool(f"rigtune set {opt}", rt_cmd + ["set", "-g", gid, opt], timeout=30, nvtool=True) else 1
                     time.sleep(1)
+                _log(f"[GPU-RESET] GPU {gid} XBAR and core voltage offset are not reset: rigtune sets them on Linux only")
             elif nvt_cmd:
                 # ONE call: py-nvtool resets in the order core offset, mem offset, unlock mem, unlock core, 1 second between the steps ( same as rigtune )
                 _log(f"[GPU-RESET] GPU {gid} steps 1-2/4: core offset, mem offset, unlock mem, unlock core ( one py-nvtool call )")
