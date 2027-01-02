@@ -49,10 +49,10 @@ del /q "%DIR%\miner-control\pids\*.pid" >nul 2>&1
 timeout /t 2 /nobreak >nul
 
 echo == fans back to automatic ==
-if exist "%PY%" if exist "%DIR%\py-nvtool.py" (
-    "%PY%" "%DIR%\py-nvtool.py" --setfan 0
+if exist "%PY%" if exist "%DIR%\rigtune.py" (
+    "%PY%" "%DIR%\rigtune.py" set fan=0
 ) else (
-    echo WARNING: py-nvtool.py or the .venv was not found, the fans were not reset.
+    echo WARNING: rigtune.py or the .venv was not found, the fans were not reset.
 )
 echo.
 echo Done. The miners, the fan curve and the agent are stopped, the fans are on automatic control and the service is disabled ^( it does not start at boot ^).

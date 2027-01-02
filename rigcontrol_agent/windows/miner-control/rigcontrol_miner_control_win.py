@@ -670,8 +670,8 @@ _NVT_ERROR_RE = re.compile(r"^\s*SET .*\[[^\]]+\]\s*$")
 
 
 def _run_tool(label, cmd, timeout=15, nvtool=False, tag="GPU-RESET"):
-    """One reset call: a time limit, a failure is logged and ignored. True when it worked. py-nvtool prints a driver error as
-    `SET ... [error]` and still exits 0, so for it the output is checked too, and what it printed is logged"""
+    """One reset call: a time limit, a failure is logged and ignored. True when it worked. With nvtool=True ( rigtune ) what it printed
+    is logged and a driver error line ( `SET ... [error]` ) counts as a failure too"""
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0)
@@ -732,9 +732,9 @@ def handles_reset_script(raw):
 
 def _reset_method_of(body):
     """The tool a GPU reset script uses ( from the lines that are not comments ): rigtune-reset ( one `rigtune reset` per GPU, "rigtune (reset)" in the
-    Reset tab ), rigtune ( step by step, "rigtune (manual)" ), py-nvtool, nvidia-smi or "" """
+    Reset tab ), rigtune ( step by step, "rigtune (manual)" ), nvidia-smi or "" """
     code = "\n".join(ln for ln in (body or "").splitlines() if not ln.lstrip().startswith("#"))
-    for name in ("rigtune", "py-nvtool", "nvidia-smi"):
+    for name in ("rigtune", "nvidia-smi"):
         if re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", code):
             if name == "rigtune" and re.search(r"(?<![\w-])rigtune\s+reset\b", code):
                 return "rigtune-reset"
@@ -752,7 +752,7 @@ def _reset_method():
 
 def save_reset_script(raw):
     """The GPU reset script of the Overclocking > Reset tab ( the same command Ubuntu workers get ) is not run here: it is kept as
-    gpu_reset_poststop.sh in the agent folder and its tool ( rigtune, py-nvtool or nvidia-smi ) is the one the GPU reset after a miner stop uses. ( returncode, text )"""
+    gpu_reset_poststop.sh in the agent folder and its tool ( rigtune or nvidia-smi ) is the one the GPU reset after a miner stop uses. ( returncode, text )"""
     m = _RESET_TEE_RE.search(raw or "")
     if not m:
         return 1, "no GPU reset script found in the command"
@@ -796,24 +796,8 @@ def oc_profiles(text):
     return out
 
 
-_OC_RIGTUNE_RE = re.compile(r"^[ \t]*#[ \t]*OC_TOOL[ \t]*=[ \t]*rigtune\b", re.M)
-
-
-def _oc_script_text():
-    try:
-        with open(OC_SCRIPT, "r", encoding="utf-8", errors="replace") as f:
-            return f.read()
-    except Exception:
-        return ""
-
-
-def _oc_uses_rigtune(text=None):
-    """The profile saved from the dashboard names its tool in the script ( `# OC_TOOL=rigtune`, the Tool dropdown of the Overclock editor ), py-nvtool when it does not"""
-    return bool(_OC_RIGTUNE_RE.search(_oc_script_text() if text is None else text))
-
-
 def _find_rigtune():
-    """( command list, path ) of rigtune: rigtune.py in the agent folder, or RIGTUNE_PATH, or on the PATH ( rigtune.py is plain Python like py-nvtool.py )"""
+    """( command list, path ) of rigtune: rigtune.py in the agent folder, or RIGTUNE_PATH, or on the PATH ( rigtune.py is plain Python )"""
     rt = _find_tool(["rigtune", "rigtune.py"], "RIGTUNE_PATH", [os.path.join(ROOT, "rigtune.py")])
     if not rt:
         return None
@@ -896,8 +880,8 @@ def apply_oc_rigtune(algo, prof, rt_cmd):
 
 def apply_oc(algo):
     """Flightsheet apply_oc: before the miner starts, the overclock profile of the algo ( gpu_apply_ocs.sh <algo> on Ubuntu ) is applied to
-    every NVIDIA GPU with ONE py-nvtool call per GPU ( py-nvtool orders the settings: core offset 0, core lock, mem offset 0, mem lock, new mem offset,
-    core offset last, 1 second between the steps, same as rigtune ). A GPU that fails is logged and the rest still runs. True when everything worked"""
+    every NVIDIA GPU with rigtune ( ONE call, rigtune orders the settings: core offset 0, core lock, mem offset 0, mem lock, new mem offset,
+    core offset last, 1 second between the steps ). True when everything worked"""
     algo = str(algo or "").strip()
     if not algo or algo == "0":
         _log("[OC] Applying GPU clocks skipped - no algo name available")
@@ -916,48 +900,16 @@ def apply_oc(algo):
     if prof is None:
         _log(f"[OC] No OC profile defined for algo '{algo}' - add a row for it in the dashboard's Overclock module")
         return False
-    if _oc_uses_rigtune():
-        rt_cmd = _find_rigtune()
-        if not rt_cmd:
-            _log(f"[OC] rigtune not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ) - '{algo}' not applied")
-            return False
-        return apply_oc_rigtune(algo, prof, rt_cmd)
-    nvt = _find_tool(["py-nvtool", "py-nvtool.py"], "PY_NVTOOL_PATH", [os.path.join(ROOT, "py-nvtool.py")])
-    smi = _find_tool(["nvidia-smi", "nvidia-smi.exe"], None, [
-        os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "System32", "nvidia-smi.exe"),
-        os.path.join(os.environ.get("ProgramFiles", "C:\\Program Files"), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe")])
-    if not nvt or not smi:
-        _log(f"[OC] {'py-nvtool' if not nvt else 'nvidia-smi'} not found - '{algo}' not applied")
+    rt_cmd = _find_rigtune()
+    if not rt_cmd:
+        _log(f"[OC] rigtune not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ) - '{algo}' not applied")
         return False
-    nvt_cmd = [nvt] if nvt.lower().endswith(".exe") else [sys.executable, nvt]
-    try:
-        r = subprocess.run([smi, "--query-gpu=index", "--format=csv,noheader"], capture_output=True, text=True, timeout=15)
-        ids = [ln.strip() for ln in (r.stdout or "").splitlines() if ln.strip().isdigit()]
-    except Exception as e:
-        _log(f"[OC] Could not list the GPUs: {e}")
-        return False
-    if not ids:
-        _log("[OC] No GPU detected")
-        return False
-    g = lambda k: str(prof.get(k, "")).strip()
-    _log(f"[OC] Setting GPU OC for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
-    if str(prof.get("DELAY_OC", "") or "").strip() not in ("", "0"):
-        _log("[OC] Delay OC ignored: only the rigtune tool does that")
-    steps = [("--setmem", g("MEM")), ("--setmemoffset", g("MEM_OFFSET")), ("--setcore", g("CORE")), ("--setcoreoffset", g("CORE_OFFSET")), ("--setpl", g("POWER_LIMIT"))]
-    opts = [x for opt, val in steps if val != "" for x in (opt, val)]
-    warnings = 0
-    for gid in ids:
-        # ONE call per GPU: py-nvtool orders the settings itself ( core offset 0, core lock, mem offset 0, mem lock, mem offset, core offset last ) with 1 second between the steps
-        if opts and not _run_tool(f"py-nvtool {' '.join(opts)}", nvt_cmd + ["-i", gid] + opts, timeout=45, nvtool=True, tag="OC"):
-            warnings += 1
-            time.sleep(0.5)
-    _log(f"[OC] Done, {warnings} warning(s)")
-    return warnings == 0
+    return apply_oc_rigtune(algo, prof, rt_cmd)
 
 
 def gpu_reset(power_limit=""):
     """Flightsheet reset_oc true: after the miner has stopped every NVIDIA GPU is reset in a fixed order, each step never fatal:
-    1. - 2. ONE py-nvtool call: core offset 0, mem offset 0, unlock mem, unlock core ( 1 second between the steps, same as rigtune ), 3. fans are left alone, 4. the power limit ( the card's default, or power_limit watts when the flightsheet has mc_reset_power_limit ). Offsets need py-nvtool or rigtune ( py-nvtool.py in the agent folder, or PY_NVTOOL_PATH, or on the PATH ), without
+    1. - 2. rigtune: core offset 0, mem offset 0, unlock mem, unlock core ( 1 second between the steps ), 3. fans are left alone, 4. the power limit ( the card's default, or power_limit watts when the flightsheet has mc_reset_power_limit ). Offsets need rigtune ( rigtune.py in the agent folder, or RIGTUNE_PATH, or on the PATH ), without
     it only the locked clocks are reset ( nvidia-smi -rgc / -rmc ). Runs as administrator or not at all, a refusal is logged"""
     _oc_delay_cancel()
     try:
@@ -967,28 +919,17 @@ def gpu_reset(power_limit=""):
         if not smi:
             _log("[GPU-RESET] nvidia-smi not found - nothing reset")
             return
-        nvt = _find_tool(["py-nvtool", "py-nvtool.py"], "PY_NVTOOL_PATH", [os.path.join(ROOT, "py-nvtool.py")])
-        if nvt:
-            nvt_cmd = [nvt] if nvt.lower().endswith(".exe") else [sys.executable, nvt]
-        else:
-            nvt_cmd = None
-            _log("[GPU-RESET] py-nvtool not found: clock offsets and fans can not be reset, only the locked clocks")
         method = _reset_method()
-        if method == "py-nvtool":
+        if method == "nvidia-smi":
             rt_cmd = None
-            _log("[GPU-RESET] reset method from the Reset tab: py-nvtool")
-        elif method == "nvidia-smi":
-            rt_cmd = None
-            nvt_cmd = None
             _log("[GPU-RESET] reset method from the Reset tab: nvidia-smi ( locked clocks only )")
         else:
-            want_rt = method in ("rigtune", "rigtune-reset") or (not method and _oc_uses_rigtune())
-            rt_cmd = _find_rigtune() if want_rt else None
-            src = "reset method from the Reset tab" if method else "the overclock profile uses"
+            rt_cmd = _find_rigtune()
+            src = "reset method from the Reset tab" if method else "no reset method saved, rigtune"
             if rt_cmd:
                 _log(f"[GPU-RESET] {src} rigtune{' ( reset )' if method == 'rigtune-reset' else ''}: the reset is made with rigtune")
-            elif want_rt:
-                _log(f"[GPU-RESET] {src} rigtune but rigtune was not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ), py-nvtool is used")
+            else:
+                _log("[GPU-RESET] rigtune not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ): clock offsets can not be reset, only the locked clocks")
         _log("[GPU-RESET] Starting GPU reset sequence...")
         ids = []
         for _ in range(10):
@@ -1017,12 +958,8 @@ def gpu_reset(power_limit=""):
                     warnings += 0 if _run_tool(f"rigtune set {opt}", rt_cmd + ["set", "-g", gid, opt], timeout=30, nvtool=True) else 1
                     time.sleep(1)
                 _log(f"[GPU-RESET] GPU {gid} XBAR and core voltage offset are not reset: rigtune sets them on Linux only")
-            elif nvt_cmd:
-                # ONE call: py-nvtool resets in the order core offset, mem offset, unlock mem, unlock core, 1 second between the steps ( same as rigtune )
-                _log(f"[GPU-RESET] GPU {gid} steps 1-2/4: core offset, mem offset, unlock mem, unlock core ( one py-nvtool call )")
-                warnings += 0 if _run_tool("py-nvtool --setcoreoffset 0 --setmemoffset 0 --setmem 0 --setcore 0", nvt_cmd + ["-i", gid, "--setcoreoffset", "0", "--setmemoffset", "0", "--setmem", "0", "--setcore", "0"], timeout=45, nvtool=True) else 1
             else:
-                _log(f"[GPU-RESET] GPU {gid} steps 1-2/4: unlock mem, unlock core ( no py-nvtool: offsets are not reset )")
+                _log(f"[GPU-RESET] GPU {gid} steps 1-2/4: unlock mem, unlock core ( no rigtune: offsets are not reset )")
                 warnings += 0 if _run_tool("nvidia-smi -rmc", [smi, "-i", gid, "-rmc"]) else 1
                 time.sleep(1)
                 warnings += 0 if _run_tool("nvidia-smi -rgc", [smi, "-i", gid, "-rgc"]) else 1
@@ -1036,9 +973,6 @@ def gpu_reset(power_limit=""):
             elif rt_cmd:
                 _log(f"[GPU-RESET] GPU {gid} power limit -> default")
                 warnings += 0 if _run_tool("rigtune set power=default", rt_cmd + ["set", "-g", gid, "power=default"], timeout=30, nvtool=True) else 1
-            elif nvt_cmd:
-                _log(f"[GPU-RESET] GPU {gid} power limit -> default")
-                warnings += 0 if _run_tool("py-nvtool --setpl 0", nvt_cmd + ["-i", gid, "--setpl", "0"], nvtool=True) else 1
             else:
                 r = subprocess.run([smi, "-i", gid, "--query-gpu=power.default_limit", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=15)
                 dflt = (r.stdout or "").strip().splitlines()[0].strip() if (r.stdout or "").strip() else ""

@@ -4,7 +4,7 @@
 
 OC scripts for NVIDIA (rigtune, needs [rigtune](../tools/rigtune/README.md)) and AMD cards. the dashboard's Overclock module writes `gpu_apply_ocs.sh`, which applies the clocks, offsets and power limit for an algo when the miner starts, and then calls `gpu_apply_fans.sh` ( written by the dashboard's Fan tab ) for the fan setting, see the [Fan-control README](../Fan-control/README.md#fan-settings-per-algo--dashboard-fan-tab-).
 
-the NVIDIA `gpu_apply_ocs` scripts here are examples from my own rigs, from before the fan settings moved to the Fan tab ( they still contain their own fan stop/curve handling ). the AMD scripts are simple fixed scripts. for your own rigs, generate `gpu_apply_ocs.sh` from the dashboard's Overclock module and use these as a reference for values.
+the AMD `gpu_apply_ocs` scripts here are simple fixed example scripts. for NVIDIA cards, and for your own rigs, generate `gpu_apply_ocs.sh` from the dashboard's Overclock module and use these as a reference for values.
 
 ## Reset the clocks when an OctaSpace idle job stops
 

@@ -69,14 +69,6 @@ for %%N in (rigcontrol_fan_control_win.py rigcontrol_fan_curve_win.py) do (
         if errorlevel 1 set "DLFAIL=1"
     )
 )
-curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/py-nvtool/py-nvtool.py" -o "%UPD%\py-nvtool.py"
-if errorlevel 1 (
-    echo FAILED to download py-nvtool.py
-    set "DLFAIL=1"
-) else (
-    call :verify "py-nvtool.py" "py-nvtool/py-nvtool.py"
-    if errorlevel 1 set "DLFAIL=1"
-)
 curl.exe %RIGCONTROL_CURL_OPTS% -fsSL "%BASE%/tools/rigtune/rigtune.py" -o "%UPD%\rigtune.py"
 if errorlevel 1 (
     echo FAILED to download rigtune.py

@@ -8289,7 +8289,7 @@ function buildVoltageCmd(voltage) {
         (id, v) => (Number(v) === 0 ? `rigtune voltage -g ${id} reset` : `rigtune voltage -g ${id} offset=${v} --keep`),
         (v) => (Number(v) === 0 ? "rigtune voltage -g $g reset" : `rigtune voltage -g $g offset=${v} --keep`));
 }
-function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool, xbar, voltage, delay) {
+function buildRigtuneLines(mem, memOffset, core, coreOffset, powerLimit, tool, xbar, voltage, delay) {
     // delay ( seconds, rigtune only, like WildRig's --gpu-delay-oc ): the whole rigtune run goes to the background, rigtune waits core-offset-delay before the core offset
     const dl = tool === "rigtune" ? Math.max(0, Math.min(600, Math.floor(Number(delay) || 0))) : 0;
     if (tool === "rigtune") {
@@ -8310,7 +8310,7 @@ function wdOcUpdateCmd() {
     const rows = oc ? parseOcScriptRows(oc.Value || "") : [];
     const apply = (wdOcState.applyAlgo || "").toLowerCase();
     const row = rows.find((r) => apply && r.algoNames.some((n) => n.toLowerCase() === apply)) || rows[0];
-    out.value = row ? buildNvtoolLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit, ocToolFromScript(oc.Value || ""), row.xbar, row.voltage, row.delayOc) : "";
+    out.value = row ? buildRigtuneLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit, ocToolFromScript(oc.Value || ""), row.xbar, row.voltage, row.delayOc) : "";
 }
 function wdOcSendCmd() {
     if (!workerDetailRig || viewOnlyMode) return;
@@ -20932,7 +20932,7 @@ function updateOcCmdPreview() {
         return raw === "" ? "0" : raw;
     };
     const plRaw = (tr.querySelector('[data-oc-field="powerLimit"]')?.value ?? "").trim();
-    out.value = buildNvtoolLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw, ocTool, (tr.querySelector('[data-oc-field="xbar"]')?.value ?? "").trim(), (tr.querySelector('[data-oc-field="voltage"]')?.value ?? "").trim(), field("delayOc"));
+    out.value = buildRigtuneLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw, ocTool, (tr.querySelector('[data-oc-field="xbar"]')?.value ?? "").trim(), (tr.querySelector('[data-oc-field="voltage"]')?.value ?? "").trim(), field("delayOc"));
 }
 async function copyOcCmdPreviewToClipboard() {
     const btn = document.getElementById("btn-oc-copy-cmd-preview");

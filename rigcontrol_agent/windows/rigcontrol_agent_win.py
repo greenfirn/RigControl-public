@@ -707,7 +707,6 @@ def check_agent_files(base=None):
     if not sums:
         return 1, "SHA256SUMS has no files"
     targets = [("rigcontrol_agent/windows/" + f, os.path.join(AGENT_DIR, *f.split("/"))) for f in AGENT_CHECK_FILES]
-    targets.append(("py-nvtool/py-nvtool.py", os.path.join(AGENT_DIR, "py-nvtool.py")))
     targets.append(("tools/rigtune/rigtune.py", os.path.join(AGENT_DIR, "rigtune.py")))
     same, bad = 0, []
     for rel, local in targets:
@@ -731,10 +730,9 @@ def check_agent_files(base=None):
         out.append("RESULT: the Windows agent is up to date ( every file matches the repo SHA256SUMS )")
     out.append("( rigcontrol_agent.conf and your start-*.bat launchers are yours and are not compared )")
     return (1 if bad else 0), "\n".join(out)
-WIN_TOOL_FILES = {"rigtune": [("tools/rigtune/rigtune.py", "rigtune.py")], "py-nvtool": [("py-nvtool/py-nvtool.py", "py-nvtool.py")],
-                  "fan": [("rigcontrol_agent/windows/fan/rigcontrol_fan_curve_win.py", "fan/rigcontrol_fan_curve_win.py"), ("rigcontrol_agent/windows/fan/rigcontrol_fan_control_win.py", "fan/rigcontrol_fan_control_win.py")]}
+WIN_TOOL_FILES = {"rigtune": [("tools/rigtune/rigtune.py", "rigtune.py")], "fan": [("rigcontrol_agent/windows/fan/rigcontrol_fan_curve_win.py", "fan/rigcontrol_fan_curve_win.py"), ("rigcontrol_agent/windows/fan/rigcontrol_fan_control_win.py", "fan/rigcontrol_fan_control_win.py")]}
 def update_win_tool(tool, base=None):
-    """windows.tools.update rigtune | py-nvtool | fan: downloads that tool ( fan = the fan curve files of the fan folder ) into the agent folder ( GitHub, or the dashboard server mirror when it sends its
+    """windows.tools.update rigtune | fan: downloads that tool ( fan = the fan curve files of the fan folder ) into the agent folder ( GitHub, or the dashboard server mirror when it sends its
     address ), checks every file against SHA256SUMS first and replaces the old files only when all match. Nothing is restarted, except a running fan curve ( fan ),
     which is restarted so it runs the new daemon. ( returncode, text )"""
     import hashlib, ssl, urllib.request
@@ -820,7 +818,7 @@ def translate_linux_command(command):
         if not MINER_CONTROL_AVAILABLE:
             return 1, "miner-control is not installed on this worker"
         return miner_control.update_miners(socket.gethostname(), m.group(1) == "1", [x for x in (m.group(2) or "").split(",") if x])
-    m = re.match(r"^windows\.tools\.update\s+(rigtune|py-nvtool|fan)(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)
+    m = re.match(r"^windows\.tools\.update\s+(rigtune|fan)(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)
     if m:
         return update_win_tool(m.group(1).lower(), m.group(2))
     m = re.match(r"^windows\.agent\.check(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)

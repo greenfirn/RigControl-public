@@ -1,7 +1,7 @@
 # -- write gpu reset script ( rigtune reset ) --
 # needs rigtune in /usr/local/bin ( tools/rigtune, or the rigtune box of the Update Agent dialog )
 # one `rigtune reset -g <id>` per GPU: rigtune puts the core voltage offset, clock locks, offsets, power limit and XBAR back itself, in its own order
-# ( the step by step version is gpu_reset-Nvidia(rigtune-manual).sh, the same arguments as the py-nvtool version ). the power limit arguments are the same as in that script
+# ( the step by step version is gpu_reset-Nvidia(rigtune-manual).sh, the same arguments ). the power limit arguments are the same as in that script
 # fans are left alone ( rigtune set -g <id> fan=auto returns them to automatic )
 
 sudo tee /usr/local/bin/gpu_reset_poststop.sh > /dev/null <<'EOF'

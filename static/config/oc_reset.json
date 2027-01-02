@@ -7,7 +7,7 @@
       "# -- write gpu reset script ( rigtune reset ) --",
       "# needs rigtune in /usr/local/bin ( tools/rigtune, or the rigtune box of the Update Agent dialog )",
       "# one `rigtune reset -g <id>` per GPU: rigtune puts the core voltage offset, clock locks, offsets, power limit and XBAR back itself, in its own order",
-      "# ( the step by step version is gpu_reset-Nvidia(rigtune-manual).sh, the same arguments as the py-nvtool version ). the power limit arguments are the same as in that script",
+      "# ( the step by step version is gpu_reset-Nvidia(rigtune-manual).sh, the same arguments ). the power limit arguments are the same as in that script",
       "# fans are left alone ( rigtune set -g <id> fan=auto returns them to automatic )",
       "",
       "sudo tee /usr/local/bin/gpu_reset_poststop.sh > /dev/null <<'EOF'",
@@ -140,7 +140,7 @@
     "script": [
       "# -- write gpu reset script ( rigtune manual ) --",
       "# needs rigtune in /usr/local/bin ( tools/rigtune, or the rigtune box of the Update Agent dialog )",
-      "# the same arguments as the py-nvtool version ( gpu_reset-Nvidia(py-nvtool).sh ). each reset step is its own line with a 1 second wait, the order is",
+      "# the same arguments as gpu_reset-Nvidia(rigtune-reset).sh. each reset step is its own line with a 1 second wait, the order is",
       "# core voltage offset, core offset, mem offset, unlock mem, unlock core, XBAR ( the same as `rigtune reset`, see tools/rigtune/gpu_reset_poststop.sh for the one line version ).",
       "# fans are left alone ( rigtune set -g <id> fan=auto returns them to automatic )",
       "",

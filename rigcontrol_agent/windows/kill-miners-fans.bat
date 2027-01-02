@@ -16,12 +16,12 @@ timeout /t 2 /nobreak >nul
 
 echo == fans back to automatic ==
 if not exist "%PY%" goto nopy
-if not exist "%DIR%\py-nvtool.py" goto nopy
-"%PY%" "%DIR%\py-nvtool.py" --setfan 0
+if not exist "%DIR%\rigtune.py" goto nopy
+"%PY%" "%DIR%\rigtune.py" set fan=0
 goto done
 
 :nopy
-echo WARNING: py-nvtool.py or the .venv was not found, the fans were not reset.
+echo WARNING: rigtune.py or the .venv was not found, the fans were not reset.
 
 :done
 echo.
