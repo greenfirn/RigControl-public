@@ -27,6 +27,11 @@ Settings:
   core=MHZ | LOW-HIGH | 0          lock the core clock;  0 = unlock
   core-offset=MHZ                  shift the voltage/frequency curve
   core-offset-delay=SECONDS        wait this long after the locks before raising core-offset
+  xbar=RATIO | -MHZ | 0            EXPERIMENTAL: XBAR ratio (0.60), or clock offset (-300), 0 = factory;
+                                   set after the core offset (after the delay too)
+  voltage=MV | 0                   EXPERIMENTAL: core voltage offset in mV (-5), 0 = none; a voltage
+                                   offset still on is cleared first, then XBAR back to factory,
+                                   then the core offset; the new ones go on last
   mem=MHZ | LOW-HIGH | 0           lock the memory clock;  0 = unlock
   mem-offset=MHZ                   memory offset, in driver units
   power=WATTS | PERCENT% | 0       power limit;  0 = stock limit
@@ -64,7 +69,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.28"
+__version__ = "1.29"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -426,7 +431,7 @@ def within(value, low, high, what, unit, force):
 
 
 KNOWN = {"core", "core-offset", "core-offset-delay", "mem", "mem-offset", "power", "fan", "temp-target",
-         "persistence", "compute"}
+         "persistence", "compute", "xbar", "voltage"}
 
 
 def parse_settings(pairs):
@@ -713,10 +718,98 @@ def split_late(gpu, settings, steps, force):
     return now, late
 
 
+def private_step(gpu, kind, text):
+    """XBAR ratio / XBAR offset / core voltage offset (text None = factory) through the private interface."""
+    label = {"ratio": "XBAR ratio", "offset": "XBAR clock offset", "voltage": "core voltage offset"}[kind]
+
+    def write():
+        try:
+            with PrivateSession(gpu) as session:
+                control = PrivateControl(session)
+                value = control.parse(kind, "0" if text is None else text)
+                # Less voltage goes in small steps, so a hang shows how far it got.
+                while kind == "voltage" and control.values[kind] - value > VOLTAGE_STEP:
+                    control.put(kind, control.values[kind] - VOLTAGE_STEP)
+                    time.sleep(VOLTAGE_WAIT)
+                control.put(kind, value)        # reads back, or raises
+        except (LayoutError, SettingError, OSError, ImportError) as error:
+            raise DriverError(label, 0, str(error)) from None
+    return Step(f"{label} {'factory' if text is None else text}", write, lambda: True)
+
+
+def xbar_clear_step(gpu):
+    """XBAR ratio and clock offset back to factory before a new apply. Never fatal: a card without XBAR control just skips it."""
+    def write():
+        try:
+            with PrivateSession(gpu) as session:
+                control = PrivateControl(session)
+                for kind in ("ratio", "offset"):
+                    if kind in control.factory:
+                        control.put(kind, control.factory[kind])
+        except (LayoutError, SettingError, DriverError, OSError, ImportError) as error:
+            print(f"  skipped    xbar clear: {error}")
+    return Step("XBAR back to factory", write, lambda: True)
+
+
+def xbar_request(text):
+    """('ratio' | 'offset', value text or None for factory) from xbar=..."""
+    if text in ("reset", "factory", "default") or re.fullmatch(r"0*\.?0*", text):
+        return "ratio", None
+    match = re.fullmatch(r"(-\d+)(?:mhz)?", text)
+    if match:
+        return "offset", match.group(1)
+    try:
+        float(text)
+    except ValueError:
+        raise SettingError(f"xbar: '{text}' is not a ratio (0.60), a clock offset (-300) or 0") from None
+    return "ratio", text
+
+
+CLOCK_KEYS = {"core", "core-offset", "mem", "mem-offset", "xbar", "voltage"}
+
+
+def private_steps(gpu, settings, force=False):
+    """(first steps, last steps). First, in this order: a core voltage offset still on goes off, XBAR goes back to factory,
+    a core offset still on goes off. Then the clocks, then the new XBAR and the new voltage offset"""
+    first, last = [], []
+    if not CLOCK_KEYS & set(settings):
+        return first, last                      # power, fan ... only: the clocks are left alone
+    asked = "xbar" in settings or "voltage" in settings
+    volts = 0.0
+    if "voltage" in settings:
+        try:
+            volts = float(settings["voltage"])
+        except ValueError:
+            raise SettingError(f"voltage: '{settings['voltage']}' is not a number of mV") from None
+    version = gpu.driver.text("SystemGetDriverVersion")
+    private = branch_ok(version)
+    if asked and not private:
+        raise SettingError(f"xbar / voltage: driver {version} is too old, needs {OLDEST_BRANCH} or newer")
+    if private:                                 # always: whatever an earlier apply or a miner left on
+        now = low_voltage(gpu)
+        if now:
+            first.append(voltage_reset_step(gpu, now))
+        first.append(xbar_clear_step(gpu))
+    if active_offset(gpu) > 0:
+        first.extend(offset_steps(gpu, GRAPHICS, "0", force)[0])
+    for step in first:
+        step.settle = SETTLE
+    if "xbar" in settings:
+        kind, text = xbar_request(settings["xbar"])
+        last.append(private_step(gpu, kind, text))
+    if volts:
+        last.append(private_step(gpu, "voltage", settings["voltage"]))
+    for step in last[:-1]:
+        step.settle = SETTLE
+    return first, last
+
+
 def plan(gpu, settings, force=False):
     """Validate every setting for one GPU, then return its ordered writes."""
     steps = []
     offset_delay(settings)
+    before, after = private_steps(gpu, settings, force)
+    steps += before
     if not force:
         guard_offset(gpu, settings)
     if "persistence" in settings:
@@ -748,7 +841,10 @@ def plan(gpu, settings, force=False):
                                           C.c_uint(ACOUSTIC_CURRENT)) == celsius))
     # Cooling goes before clocks so a hotter profile never starts with slow fans.
     steps += fan_steps(gpu, settings, force)
-    steps += all_clock_steps(gpu, settings, force)
+    clocks = all_clock_steps(gpu, settings, force)
+    if clocks and after:
+        clocks[-1].settle = SETTLE
+    steps += clocks + after
     return steps
 
 

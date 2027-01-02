@@ -1,6 +1,6 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.28.
+View and tune NVIDIA GPUs from the command line. Version 1.29.
 
 rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock and the core voltage are included as experiments.
 
@@ -129,6 +129,8 @@ Use these with `set`, or in a profile file.
 | `core` | MHz, LOW-HIGH, or `0` to unlock | `core=2960` |
 | `core-offset` | MHz, positive or negative, `0` for stock | `core-offset=+490` |
 | `core-offset-delay` | Seconds to wait after the locks before raising the core offset, 0 to 600. Without it the wait is 1 second | `core-offset-delay=5` |
+| `xbar` | Experimental, Linux only: XBAR ratio (`0.60`) or clock offset (`-300`), 0 = factory. Set after the core offset, also after its delay | `xbar=0.60` |
+| `voltage` | Experimental, Linux only, RTX 50: core voltage offset in mV, 0 = none. With any clock setting ( core, mem, offsets, xbar, voltage ), a voltage offset that is still on is cleared first, then XBAR goes back to factory, then a core offset that is on is cleared; the new XBAR and voltage go on last | `voltage=-5` |
 | `mem` | MHz, LOW-HIGH, or `0` to unlock | `mem=405` |
 | `mem-offset` | MHz, in the driver's own units, `0` for stock | `mem-offset=500` |
 | `power` | Watts, percent, or `0` for the stock limit | `power=250`, `power=90%` |

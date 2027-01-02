@@ -60,7 +60,7 @@ SHUTDOWN_REQUESTED=0
 : "${RESET_POWER_LIMIT:=}"
 : "${START_SCRIPT:=}"
 : "${STOP_SCRIPT:=}"
-# a core offset that gpu_apply_ocs.sh still waits to set ( the DELAY_OC of the overclock profile ) must not come after a GPU reset
+# a core offset / voltage offset that gpu_apply_ocs.sh still waits to apply ( the DELAY_OC of the overclock profile ) must not come after a GPU reset
 _oc_delay_cancel() {
     local f=/tmp/gpu_apply_ocs_delay.pid
     [[ -f "$f" ]] || return 0

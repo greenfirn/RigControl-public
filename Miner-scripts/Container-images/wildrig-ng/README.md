@@ -40,7 +40,7 @@ Example Command, pearlhash with an overclock on an RTX 5070 Ti ( replace `WALLET
 --ui-plain --algo pearlhash --url stratum+ssl://pearl-us-1.pearlhash.io:9443 --user WALLET.%WORKER_NAME% --gpu-reset-oc --gpu-delay-oc 5 --gpu-core-clock 2860 --gpu-core-offset 499 --gpu-memory-clock 405 --api-port 4000
 ```
 
-`--gpu-reset-oc` starts from default clocks, `--gpu-delay-oc 5` applies the core offset 5 seconds after start, `--gpu-core-clock` and `--gpu-memory-clock` lock the clocks ( MHz ), `--gpu-core-offset` is the core offset ( MHz ). The GPU clock settings need **Privileged**.
+`--gpu-reset-oc` starts from default clocks, `--gpu-delay-oc 5` delays applying the core offset and the core voltage ( `--gpu-vddc`, `--gpu-vddc-offset` ) until 5 seconds after start, `--gpu-core-clock` and `--gpu-memory-clock` lock the clocks ( MHz ), `--gpu-core-offset` is the core offset ( MHz ). The GPU clock settings need **Privileged**.
 
 Example Command, pearlhash on an RTX 4070 Ti SUPER, with `%WORKER_NAME%` as the worker name ( replace `WALLET` ):
 

@@ -820,10 +820,6 @@ def _find_rigtune():
     return ([rt] if rt.lower().endswith(".exe") else [sys.executable, rt])
 
 
-def _rt_offset(value):
-    return str(value).strip() or "0"
-
-
 def _rt_list(value, zero):
     """A setting of the profile for rigtune: one value, or a comma list ( one per GPU ). 0 = auto / default, - leaves that GPU alone"""
     out = []
@@ -833,50 +829,56 @@ def _rt_list(value, zero):
     return ",".join(out)
 
 
-_OC_DELAY_TIMER = None
+_OC_DELAY_PROC = None
 
 
 def _oc_delay_cancel():
-    """Cancels a core offset that is still waiting for its DELAY_OC ( a new apply, or a GPU reset, must not be followed by an old one )"""
-    global _OC_DELAY_TIMER
-    t, _OC_DELAY_TIMER = _OC_DELAY_TIMER, None
-    if t is not None:
-        t.cancel()
+    """Stops a delayed rigtune job that is still waiting ( a new apply, or a GPU reset, must not be followed by an old one )"""
+    global _OC_DELAY_PROC
+    p, _OC_DELAY_PROC = _OC_DELAY_PROC, None
+    if p is not None and p.poll() is None:
+        try:
+            p.terminate()
+        except Exception:
+            pass
         _log("[OC] the core offset that was waiting for its delay_oc is cancelled")
 
 
 def _oc_delay_parse(prof):
     v = str(prof.get("DELAY_OC", "") or "").strip()
-    return int(v) if v.isdigit() else 0
+    return min(int(v), 600) if v.isdigit() else 0   # rigtune's longest core-offset-delay
 
 
-def _oc_delay_schedule(seconds, what, work):
-    """delay_oc: runs work() in a timer thread after the delay, so the caller ( and the miner start after it ) does not wait"""
+def _oc_delay_job(rt_cmd, args, seconds):
+    """delay_oc: a background job runs rigtune with all the settings and core-offset-delay=SECONDS ( rigtune itself waits, then raises the core offset ),
+    so apply_oc returns and the miner can start meanwhile"""
     import threading
-    global _OC_DELAY_TIMER
-    def run():
-        global _OC_DELAY_TIMER
-        _OC_DELAY_TIMER = None
-        _log(f"[OC] delay_oc: {what}")
-        try:
-            work()
-        except Exception as e:
-            _log(f"[OC] delay_oc failed: {e}")
+    global _OC_DELAY_PROC
     _oc_delay_cancel()
-    t = threading.Timer(seconds, run)
-    t.daemon = True
-    _OC_DELAY_TIMER = t
-    t.start()
-    _log(f"[OC] {what} in {seconds} s ( delay_oc ), in the background")
+    cmd = rt_cmd + ["set"] + args + [f"core-offset-delay={seconds}"]
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0)
+    except Exception as e:
+        _log(f"[OC] delay_oc: could not start rigtune ( {e} )")
+        return
+    _OC_DELAY_PROC = proc
+    def watch():
+        out = proc.communicate()[0] or ""
+        for ln in out.splitlines():
+            if ln.strip():
+                _log(f"[OC]   {ln.strip()}")
+        if proc.returncode not in (0, None) and _OC_DELAY_PROC is proc:
+            _log(f"[OC] WARNING: delayed rigtune set failed ( exit {proc.returncode} )")
+    threading.Thread(target=watch, daemon=True).start()
+    _log(f"[OC] rigtune set {' '.join(args)} core-offset-delay={seconds} started in the background ( delay_oc )")
 
 
 def apply_oc_rigtune(algo, prof, rt_cmd):
     """The profile applied with rigtune: ONE call for all GPUs ( lists per GPU work ), rigtune orders the settings and waits between them. True when it worked"""
     g = lambda k: str(prof.get(k, "")).strip()
     delay = _oc_delay_parse(prof)
-    args = [f"core={_rt_list(g('CORE'), 'auto')}", f"mem={_rt_list(g('MEM'), 'auto')}", f"mem-offset={g('MEM_OFFSET') or '0'}"]
-    if delay == 0:
-        args.insert(1, f"core-offset={g('CORE_OFFSET') or '0'}")
+    args = [f"core={_rt_list(g('CORE'), 'auto')}", f"core-offset={g('CORE_OFFSET') or '0'}", f"mem={_rt_list(g('MEM'), 'auto')}", f"mem-offset={g('MEM_OFFSET') or '0'}"]
     if g("POWER_LIMIT") != "":
         args.append(f"power={_rt_list(g('POWER_LIMIT'), 'default')}")
     _log(f"[OC] Setting GPU OC with rigtune for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
@@ -884,10 +886,10 @@ def apply_oc_rigtune(algo, prof, rt_cmd):
         _log(f"[OC] XBAR ratio {g('XBAR_RATIO')} not applied: rigtune sets the XBAR on Linux only")
     if g("VOLTAGE_OFFSET") != "":
         _log(f"[OC] voltage offset {g('VOLTAGE_OFFSET')} not applied: rigtune sets the core voltage offset on Linux only")
-    ok = _run_tool("rigtune set " + " ".join(args), rt_cmd + ["set"] + args, timeout=90, nvtool=True, tag="OC")
     if delay > 0:
-        off = f"core-offset={_rt_offset(g('CORE_OFFSET'))}"
-        _oc_delay_schedule(delay, f"setting the core offset {g('CORE_OFFSET') or '0'}", lambda: _run_tool("rigtune set " + off, rt_cmd + ["set", off], timeout=90, nvtool=True, tag="OC"))
+        _oc_delay_job(rt_cmd, args, delay)
+        return True
+    ok = _run_tool("rigtune set " + " ".join(args), rt_cmd + ["set"] + args, timeout=90, nvtool=True, tag="OC")
     _log(f"[OC] Done, {0 if ok else 1} warning(s)")
     return ok
 
@@ -939,8 +941,9 @@ def apply_oc(algo):
         return False
     g = lambda k: str(prof.get(k, "")).strip()
     _log(f"[OC] Setting GPU OC for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
-    delay = _oc_delay_parse(prof)
-    steps = [("--setmem", g("MEM")), ("--setmemoffset", g("MEM_OFFSET")), ("--setcore", g("CORE"))] + ([] if delay else [("--setcoreoffset", g("CORE_OFFSET"))]) + [("--setpl", g("POWER_LIMIT"))]
+    if str(prof.get("DELAY_OC", "") or "").strip() not in ("", "0"):
+        _log("[OC] Delay OC ignored: only the rigtune tool does that")
+    steps = [("--setmem", g("MEM")), ("--setmemoffset", g("MEM_OFFSET")), ("--setcore", g("CORE")), ("--setcoreoffset", g("CORE_OFFSET")), ("--setpl", g("POWER_LIMIT"))]
     opts = [x for opt, val in steps if val != "" for x in (opt, val)]
     warnings = 0
     for gid in ids:
@@ -948,12 +951,6 @@ def apply_oc(algo):
         if opts and not _run_tool(f"py-nvtool {' '.join(opts)}", nvt_cmd + ["-i", gid] + opts, timeout=45, nvtool=True, tag="OC"):
             warnings += 1
             time.sleep(0.5)
-    if delay > 0 and g("CORE_OFFSET") != "":
-        off = g("CORE_OFFSET")
-        def later():
-            for gid in ids:
-                _run_tool(f"py-nvtool --setcoreoffset {off}", nvt_cmd + ["-i", gid, "--setcoreoffset", off], timeout=45, nvtool=True, tag="OC")
-        _oc_delay_schedule(delay, f"setting the core offset {off}", later)
     _log(f"[OC] Done, {warnings} warning(s)")
     return warnings == 0
 
