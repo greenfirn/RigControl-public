@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## rigtune: `set` resets what it is not given
+
+**What:** a `rigtune set` ( and `apply` profile ) that names any of core, core-offset, mem, mem-offset, xbar or voltage now puts the clock settings it does not name back to default ( 0 = stock: unlocked clocks, offsets 0, XBAR factory, no voltage offset ), so the result is exactly what the command says, not what an earlier apply left on. `rigtune set core=2960` therefore also unlocks the memory and clears the offsets. power, fan, temp-target, persistence and compute change only when named, and a set with only those ( `power=300`, `fan=50` ) leaves the clocks alone. `xbar=0` / `voltage=0` only clear ( no error on a card or driver without the private interface ). `-` in a list still leaves that GPU alone for that setting, but a setting not named at all resets on every chosen GPU. README and `--help` say so.
+**Verified:** `ast.parse`; `with_defaults` and `private_steps` on stub input ( new defaults, old driver does not error, clear step present ). Not run on a GPU.
+**Note:** anything that calls `rigtune set` with a partial list now resets the rest: check custom scripts. The Overclock profile script always names core, core-offset, mem and mem-offset, so nothing changes for it; an empty power limit still leaves power alone.
+
 ## Overclocking: rigtune is the default tool, "(test)" removed
 
 **What:** the Tool dropdown on the Overclocking Profiles tab lists rigtune first and calls it just "rigtune" ( tooltip no longer says test option ). A new profile ( empty script ) starts with rigtune. Saved scripts are unchanged: one without the `# OC_TOOL=rigtune` marker still reads as py-nvtool, so existing profiles do not switch tools.
@@ -7,7 +13,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Overclocking page: backup-option note removed
 
-**What:** removed the line "* Best to use the miner's own overclocking commands when available, This is meant to be a backup option." from the Profiles tab of the Overclocking page ( `static/index.html` ). The "Overclocks are only used when the flightsheet has APPLY_OC enabled" line stays, and a new line follows it: "- rigtune: on clock changes core voltage offset, XBAR, and core offset are all cleared back to defaults before applying new settings".
+**What:** removed the line "* Best to use the miner's own overclocking commands when available, This is meant to be a backup option." from the Profiles tab of the Overclocking page ( `static/index.html` ). The "Overclocks are only used when the flightsheet has APPLY_OC enabled" line stays, and a new line follows it: "- rigtune: any clock setting, the other clock settings go back to default. Those are core, core-offset, mem, mem-offset, xbar and voltage." ( reworded after the rigtune `set` reset change ).
 **Verified:** text searched for, no other copy in the repo; not viewed in a browser.
 
 ## rigtune 1.29: `set` takes `xbar=` and `voltage=` ( one call sets everything in order )

@@ -122,6 +122,8 @@ Every command takes `-g`. **Without it, the command applies to all GPUs.**
 
 ## Settings
 
+A `set` that names any clock setting ( core, core-offset, mem, mem-offset, xbar, voltage ) puts the clock settings it doesn't name back to default. `power`, `fan`, `temp-target`, `persistence` and `compute` change only when named, so `power=300` on its own only sets the power limit.
+
 Use these with `set`, or in a profile file.
 
 | Setting | Values | Example |

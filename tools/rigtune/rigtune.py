@@ -40,6 +40,10 @@ Settings:
   persistence=on | off
   compute=default | exclusive | prohibited
 
+A set that names any clock setting puts the other clock settings back to default
+(core, core-offset, mem, mem-offset, xbar, voltage); power, fan, temp-target,
+persistence and compute change only when named, so power=300 alone only sets power.
+
 One value goes to every chosen GPU. Commas give one value per GPU, in GPU order,
 and "-" leaves that GPU alone:  core=2960,3015,2960  core-offset=490,-,475
 
@@ -774,13 +778,15 @@ def private_steps(gpu, settings, force=False):
     first, last = [], []
     if not CLOCK_KEYS & set(settings):
         return first, last                      # power, fan ... only: the clocks are left alone
-    asked = "xbar" in settings or "voltage" in settings
+    xbar = xbar_request(settings["xbar"]) if "xbar" in settings else ("ratio", None)
+    asked = xbar[1] is not None                 # xbar=0 / voltage=0 only clear, and the clear is always done
     volts = 0.0
     if "voltage" in settings:
         try:
             volts = float(settings["voltage"])
         except ValueError:
             raise SettingError(f"voltage: '{settings['voltage']}' is not a number of mV") from None
+    asked = asked or bool(volts)
     version = gpu.driver.text("SystemGetDriverVersion")
     private = branch_ok(version)
     if asked and not private:
@@ -794,9 +800,8 @@ def private_steps(gpu, settings, force=False):
         first.extend(offset_steps(gpu, GRAPHICS, "0", force)[0])
     for step in first:
         step.settle = SETTLE
-    if "xbar" in settings:
-        kind, text = xbar_request(settings["xbar"])
-        last.append(private_step(gpu, kind, text))
+    if xbar[1] is not None:
+        last.append(private_step(gpu, *xbar))
     if volts:
         last.append(private_step(gpu, "voltage", settings["voltage"]))
     for step in last[:-1]:
@@ -1473,8 +1478,19 @@ def run_plans(jobs, args):
     return ok
 
 
+RESET_KEYS = ("core", "core-offset", "mem", "mem-offset", "xbar", "voltage")
+
+
+def with_defaults(settings):
+    """A set that names any clock setting puts every clock setting not named back to its default (0 = stock).
+    Power, fans, temp-target, persistence and compute are only changed when named."""
+    if not set(RESET_KEYS) & set(settings):
+        return settings
+    return {**{key: "0" for key in RESET_KEYS}, **settings}
+
+
 def cmd_set(gpus, args):
-    shares = per_gpu(gpus, args.gpu, parse_settings(args.settings))
+    shares = per_gpu(gpus, args.gpu, with_defaults(parse_settings(args.settings)))
     return run_plans([(gpu, shares[gpu.index]) for gpu in gpus if shares[gpu.index]], args)
 
 
@@ -1495,7 +1511,7 @@ def cmd_apply(gpus, args):
             merged.setdefault(index, {}).update(share)
     if not any(merged.get(gpu.index) for gpu in gpus):
         raise SettingError("profile: no settings found for these GPUs")
-    return run_plans([(g, merged[g.index]) for g in gpus if merged.get(g.index)], args)
+    return run_plans([(g, with_defaults(merged[g.index])) for g in gpus if merged.get(g.index)], args)
 
 
 def reset_xbar(gpu, version, dry_run):
