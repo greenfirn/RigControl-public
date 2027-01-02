@@ -1,6 +1,6 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.23.
+View and tune NVIDIA GPUs from the command line. Version 1.24.
 
 rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock and the core voltage are included as experiments.
 
@@ -272,7 +272,7 @@ It can't show everything:
 
 ## XBAR writes (experimental)
 
-RTX 50 on Linux only. The ratio has been tested on one real 5070 Ti (5950x-1, driver 615.71.09): 0.60 took XBAR from 2300 to 1780 MHz and saved 4.3 W with no hashrate change, and the undo worked. The offset has not been tested on a real card. For mining, WildRig's `--gpu-xbar-limit` does the same job.
+RTX 50 on Linux, plus `ratio` only on the RTX 3090 ([see below](#xbar-on-an-rtx-3090)). The ratio has been tested on one real 5070 Ti (5950x-1, driver 615.71.09): 0.60 took XBAR from 2300 to 1780 MHz and saved 4.3 W with no hashrate change, and the undo worked. The offset has not been tested on a real card. For mining, WildRig's `--gpu-xbar-limit` does the same job.
 
 ```bash
 sudo rigtune xbar -g 0 ratio=0.60               # preview, changes nothing
@@ -294,6 +294,14 @@ At 2960 MHz core, 0.60 is about 1780 MHz. A ratio above about 0.78 did nothing u
 - If the driver doesn't keep the exact value, the old one is put back.
 - **It needs driver 595 or newer.** The driver layouts were checked on 610, 615 and 620. On 595, only `fabric` has been run, on an RTX 4070 Ti Super. On any other driver it shows a note, checks every block, and sends the current settings back unchanged before the first change. If that doesn't read back the same, it stops.
 - `rigtune reset` undoes this too, along with an XBAR ratio or offset left by another miner. `rigtune xbar reset` does only the XBAR part.
+
+### XBAR on an RTX 3090
+
+The 3090 has separate core and fabric voltage rails like a 5070 Ti, and the same kind of ratio. Its factory ratio is 0.95. **rigtune has not written to a real 3090 yet**, only replayed settings recorded from one on driver 595.112.07.
+
+- `ratio=` works. `offset=` and the `voltage` command don't: that part of the driver data is laid out differently.
+- rigtune can't read the 3090's voltages, so NVVDD and MSVDD show `-`. Judge it by the XBAR clock, watts and hashrate.
+- `rigtune reset` tells you if the ratio is not at factory but doesn't change it. Use `rigtune xbar -g N reset`.
 
 ## Core voltage offset (experimental)
 

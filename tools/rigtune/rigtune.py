@@ -64,7 +64,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.23"
+__version__ = "1.24"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -1052,6 +1052,12 @@ def read_rails(session, raw):
     mask = u32(info, 4)
     if mask in (1, 3) and any(info[0x0C + i * 0x4C] != KNOWN_RAIL for i in entries(mask)):
         count = len(entries(mask))
+        head = struct.pack("<II", mask, mask)
+        for key, call in (("rails_status", RAILS_STATUS), ("rails_control", RAILS_CONTROL)):
+            try:
+                raw[key] = session.read(call, head)     # not decoded, only kept for --raw
+            except (DriverError, LayoutError, OSError):
+                pass
         raise LayoutError(f"this card has {count} voltage rail{'s' if count > 1 else ''}, in a "
                           "layout rigtune cannot read (only RTX 50 is known)")
     head = struct.pack("<II", mask, mask)
@@ -1098,6 +1104,9 @@ def fabric_report(gpu, driver_version):
 class PrivateControl:
     """XBAR ratio, XBAR clock offset and core voltage offset of one GPU.
 
+    Before RTX 50 only the ratio is offered, on cards that have one (RTX 3090):
+    its record looks the same there, while the clock-domain block differs.
+
     Each write re-reads the driver's whole block, changes one field, sends it
     back and demands an exact read-back, restoring the old block otherwise.
     """
@@ -1112,11 +1121,21 @@ class PrivateControl:
     def _load(self):
         self.raw = {}
         self.domains = read_domains(self.session, self.raw)
-        if self.domains.get("xbar", {}).get("type") != BLACKWELL_DOMAIN:
-            raise LayoutError("these writes are only understood on RTX 50 cards")
-        self.ratio = read_ratio(self.session, self.domains, self.raw)
+        kind = self.domains.get("xbar", {}).get("type")
+        if kind not in (BLACKWELL_DOMAIN, OLDER_DOMAIN):
+            raise LayoutError("rigtune does not know how to change XBAR on this card")
+        self.ratio_only = kind == OLDER_DOMAIN
+        try:
+            self.ratio = read_ratio(self.session, self.domains, self.raw)
+        except LayoutError as error:
+            raise LayoutError("no adjustable XBAR ratio on this card"
+                              if self.ratio_only else str(error)) from None
         relation = self.ratio["relation"]
         self.ratio_at = 0x24 + relation * 0x0C + 8
+        if self.ratio_only:
+            self.values = {"ratio": u32(self.raw["relations_control"], self.ratio_at)}
+            self.factory = {"ratio": u32(self.raw["relations_info"], 0x128 + relation * 0x14 + 0x0C)}
+            return
         self.offset_at = 0x3C + self.domains["xbar"]["slot"] * 0x40 + 12
         core = self.domains["core"]
         if core["type"] != BLACKWELL_DOMAIN or core["rail_mask"] not in (1, 2):
@@ -1131,6 +1150,9 @@ class PrivateControl:
 
     def parse(self, kind, text):
         """Validated raw value. Only stock or lower: raising XBAR can corrupt silently."""
+        if kind not in self.factory:
+            raise SettingError(f"the {'core voltage' if kind == 'voltage' else 'XBAR clock'} offset "
+                               "can only be changed on RTX 50 cards")
         if text in ("factory", "default", "0"):
             return self.factory[kind]
         try:
@@ -1185,7 +1207,7 @@ class PrivateControl:
             raise LayoutError(f"{kind}: the driver did not keep the new value; {state}")
 
     def reading(self, gpu):
-        rails = read_rails(self.session, {})
+        rails = {} if self.ratio_only else read_rails(self.session, {})
         watts = maybe(gpu.get, "PowerUsage")
         core, fabric = (rails.get(name, {}).get("target") for name in RAIL_NAMES)
         return (f"core {self.session.measure(0x1):>5}  xbar {self.session.measure(0x2):>5} MHz  "
@@ -1199,7 +1221,7 @@ def low_voltage(gpu):
         return 0
     try:
         with PrivateSession(gpu) as session:
-            return min(0, PrivateControl(session).values["voltage"] / 1000)
+            return min(0, PrivateControl(session).values.get("voltage", 0) / 1000)
     except (LayoutError, DriverError, OSError, ImportError):
         return 0
 
@@ -1352,18 +1374,21 @@ def reset_xbar(gpu, version, dry_run):
             except LayoutError as error:
                 print(f"  skipped    xbar: {error}")
                 return True
-            for kind in ("ratio", "offset"):
+            kinds = [kind for kind in ("ratio", "offset") if kind in control.factory]
+            for kind in kinds:
                 now, factory = control.values[kind], control.factory[kind]
                 if now == factory:
                     continue
                 change = f"xbar {kind} {control.show(kind, now)} -> {control.show(kind, factory)}"
-                if dry_run:
+                if control.ratio_only:      # not proven on a real card, so never done unasked
+                    print(f"  NOTE       {change} is needed: run 'rigtune xbar -g {gpu.index} reset'")
+                elif dry_run:
                     print(f"  would set  {change}")
                 else:
                     control.put(kind, factory)
                     print(f"  verified   {change}")
-            if all(control.values[kind] == control.factory[kind] for kind in ("ratio", "offset")):
-                print("  ok         xbar ratio and offset are at factory")
+            if all(control.values[kind] == control.factory[kind] for kind in kinds):
+                print(f"  ok         xbar {' and '.join(kinds)} {'are' if kinds[1:] else 'is'} at factory")
             for text in fabric_leftovers(session, control.domains):
                 print(f"  NOTE       {text}; rigtune does not change this - reboot to clear it")
             return True
@@ -1688,7 +1713,9 @@ def cmd_private(gpus, args):
     try:
         with PrivateSession(gpu) as session:
             control = PrivateControl(session)
-            wanted = ({k: control.factory[k] for k in known} if not equals
+            if not equals and name == "voltage":
+                control.parse(kind, "0")                # refuses cards without it
+            wanted = ({k: control.factory[k] for k in known if k in control.factory} if not equals
                       else {kind: control.parse(kind, text)})
             to_stock = all(control.factory[k] == v for k, v in wanted.items())
             old = {k: control.values[k] for k in wanted}
@@ -1805,7 +1832,8 @@ def build_parser():
     sub.add_argument("--raw", metavar="FILE", help="also save the undecoded replies")
     for name, what, change in (("xbar", "the XBAR clock", "ratio=N|offset=MHZ|reset"),
                                ("voltage", "the core voltage", "offset=MV|reset")):
-        sub = command(name, cmd_private, f"EXPERIMENTAL: lower {what} (RTX 50, Linux); "
+        sub = command(name, cmd_private, f"EXPERIMENTAL: lower {what} (RTX 50{', ratio also RTX 3090' if name == 'xbar' else ''}"
+                      "; Linux only); "
                       "previews unless --test or --keep is given")
         group = sub.add_mutually_exclusive_group()
         group.add_argument("--test", type=test_time, metavar="SECONDS",
