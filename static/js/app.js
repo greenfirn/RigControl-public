@@ -11397,6 +11397,7 @@ function initViewTabs() {
         });
     });
 }
+const TAB_PAGE_TITLES = { settings: "Settings", flightsheets: "Flightsheets", scheduler: "Scheduler", overclocking: "Overclocking", fan: "Fan", watchdog: "Watchdog", profitability: "Profitability" };
 function addTabBackButtons() {
     document.querySelectorAll(".view-tab-panel").forEach((panel) => {
         const t = panel.dataset.tabPanel;
@@ -11411,6 +11412,14 @@ function addTabBackButtons() {
             b.title = "Back to the Overview";
             b.innerHTML = "&#8592; Overview";
             dlg.insertBefore(b, hdr);   // above the header, not in it
+        }
+        // a title under the "← Overview" line on the pages that have none ( Status Log and the others already show theirs )
+        const pageTitle = TAB_PAGE_TITLES[t];
+        if (pageTitle && !dlg.querySelector(":scope > .tab-page-title")) {
+            const h = document.createElement("div");
+            h.className = "tab-page-title";
+            h.textContent = pageTitle;
+            dlg.insertBefore(h, hdr);
         }
         // the status text ( .cmd-target / .wdconfig-status ) goes out of the header too, into a row under the button; the empty header is hidden
         if (!dlg.querySelector(":scope > .tab-status-row")) {

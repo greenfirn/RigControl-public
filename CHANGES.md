@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Page titles under "← Overview"
+
+**What:** Settings, Flightsheets, Scheduler, Overclocking, Fan, Watchdog and Profitability show their name as a title under the "← Overview" line ( added with the back button in `addTabBackButtons`, names in `TAB_PAGE_TITLES` ). Status Log and the other pages are unchanged.
+**Verified:** `node --check`. Not run: a browser.
+
 ## Windows agent: the Reset tab's method ( rigtune / py-nvtool / nvidia-smi ) is used for the GPU reset
 
 **What:** the Overclocking > Reset tab can now be applied to Windows workers. The agent does not run the bash script, it keeps it as `gpu_reset_poststop.sh` in the miner-control folder and reads which tool it uses ( rigtune, py-nvtool or nvidia-smi, from the lines that are not comments ). The GPU reset after a miner stop ( flightsheet RESET_OC ) then uses that tool: rigtune ( falls back to py-nvtool when rigtune.py is not found ), py-nvtool, or nvidia-smi ( locked clocks only ). Before a Reset was sent, or for a script with no known tool ( AMD ), it is the same as before: the tool of the overclock profile ( `# OC_TOOL=` ).
