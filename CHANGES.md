@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overclocking sub tab names
+
+**What:** the sub tabs of Overclocking are named **Profiles ( apply_oc )** and **Reset ( reset_oc )**, after the flightsheet options they belong to.
+**Verified:** the two labels in `index.html`. Not run: a browser.
+
 ## Overclocks: gpu_reset-Nvidia(rigtune).sh renamed to (rigtune-manual)
 
 **What:** `Overclocks/gpu_reset-Nvidia(rigtune).sh` is now `gpu_reset-Nvidia(rigtune-manual).sh`, the file of the "rigtune (manual)" method ( its first line says "rigtune manual" ). `oc_reset.json` ( `file` ) and the comment in `gpu_reset-Nvidia(rigtune-reset).sh` point to the new name.
