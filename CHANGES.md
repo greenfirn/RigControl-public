@@ -4,6 +4,9 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 **What:** under the table of the OC tuning tab a line of label / value pairs shows everything `rigtune show --json` and `rigtune fabric --json` report for the GPU in the table ( the Read GPU one ): temperature and target, fans ( speed, mode, range ), power, limit, default and range, core / core max / mem clocks, load, P-state, limited by, VRAM, PCIe, energy, persistence, compute, the core / mem offsets per P-state, the core / XBAR / memory / sys / video clocks with their offsets, the XBAR ratio ( and factory ), the voltage rails ( when rigtune can read them ) and the measured voltage sensors ( 3090: core / other ). Values are from the last Read current ( they do not refresh by themselves ) and the line changes when another Read GPU is chosen. Nothing shows for the nvidia-smi fallback.
 **Verified:** `node --check`; the function against a `show` / `fabric` sample built from the 3090 output in this chat ( node ). Not run: a browser, the real JSON from a worker ( the `show --json` key shapes were taken from the rigtune source ).
+**Also:** when the miner's args carry an XBAR clock limit ( `--gpu-xbar-limit 1780` ), the line shows `XBAR limit 1780 MHz ( set by the miner's flag ... )`. The card's XBAR ratio stays at factory in that case ( the miner uses a clock limit, not the ratio ), only the measured XBAR clock moves.
+**Also:** the clock lines ( core / XBAR / memory / sys / video ) show an offset only when it is not 0, so `XBAR 1777 MHz` is not read as a set offset ( the XBAR offset is the RTX 50 MHz offset, not the limit or the ratio ).
+**Also:** the XBAR clock line ends with `( default N )`: the XBAR clock the card would have at its current core clock ( measured core MHz x the factory ratio ), so a limited XBAR is easy to spot.
 **Note:** reload with Ctrl+F5.
 
 ## rigtune 1.28: XBAR ratio on an RTX 3090 ( tooltips, reset comments )

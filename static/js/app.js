@@ -8621,12 +8621,15 @@ function wdOcTuneReadings(g) {
     }
     const f = g && g._fab;
     if (f) {
+        // the XBAR clock the card would run at the core clock it has now: core clock x the factory ratio
+        const xbarDefault = f.xbar_ratio && Number(f.xbar_ratio.factory) > 0 && f.domains && f.domains.core && Number(f.domains.core.mhz) > 0 ? Math.round(Number(f.domains.core.mhz) * Number(f.xbar_ratio.factory)) : null;
         Object.entries(f.domains || {}).forEach(([name, d]) => {
             if (!d || typeof d !== "object") return;
             const off = d.nvml_offset_mhz !== undefined && d.nvml_offset_mhz !== null ? d.nvml_offset_mhz : d.offset_mhz;
-            add(name === "xbar" ? "XBAR" : name.charAt(0).toUpperCase() + name.slice(1) + " clock", `${num(d.mhz, 0)} MHz${off !== undefined && off !== null ? ` ( offset ${off >= 0 ? "+" : ""}${num(off, 0)} )` : ""}`);
+            add(name === "xbar" ? "XBAR" : name.charAt(0).toUpperCase() + name.slice(1) + " clock", `${num(d.mhz, 0)} MHz${name === "xbar" && xbarDefault ? ` ( default ${xbarDefault} )` : ""}${off !== undefined && off !== null && off !== 0 ? ` ( offset ${off > 0 ? "+" : ""}${num(off, 0)} )` : ""}`);
         });
         if (f.xbar_ratio && f.xbar_ratio.now !== undefined) add("XBAR ratio", `${f.xbar_ratio.now} ( factory ${f.xbar_ratio.factory} )`);
+        if (g.xbarLimit !== null && g.xbarLimit !== undefined) add("XBAR limit", `${g.xbarLimit} MHz ( set by the miner's flag in the flightsheet args, not a ratio: the XBAR clock above shows its effect )`);
         Object.entries(f.rails_mv || {}).forEach(([name, v]) => {
             if (v && typeof v === "object") add(name, `target ${num(v.target)} mV, floor ${num(v.floor)} ( ${v.floor_offset >= 0 ? "+" : ""}${num(v.floor_offset)} ), ceiling ${num(v.ceiling)} mV`);
         });
@@ -8723,7 +8726,7 @@ function wdOcTuneArgsRow(block) {
                 const n = Number(x);
                 return x === "-" || !(n > 0) || !(c > 0) || n / c > 1 ? "-" : (Math.round(n / c * 100) / 100).toString();
             });
-            if (out.some((x) => x !== "-")) { row.xbar = out.join(","); found = true; }
+            if (out.some((x) => x !== "-")) { row.xbar = out.join(","); row._xbarLimit = l.join(","); found = true; }
         }
     }
     return found ? { miner, row, restart: [] } : null;
@@ -8780,7 +8783,7 @@ function wdOcTuneMerge(rig) {
         g.lockCore = row ? wdOcTunePick(row.lockCore, g.index) : null;
         g.lockMem = row ? wdOcTunePick(row.lockMem, g.index) : null;
         g.voltage = row ? wdOcTunePick(row.voltage, g.index) : null;
-        g.xbarArg = null;
+        g.xbarArg = null; g.xbarLimit = null;
         if (row) {
             const ex = !!pr.explicit;
             const put = (k, v) => { if (v !== null && (ex || g[k] === null || g[k] === undefined)) g[k] = v; };
@@ -8788,6 +8791,7 @@ function wdOcTuneMerge(rig) {
             put("memOffset", wdOcTunePick(row.memOffset, g.index));
             put("power", wdOcTunePick(row.powerLimit, g.index));
             g.xbarArg = wdOcTunePick(row.xbar, g.index);
+            g.xbarLimit = row._xbarLimit ? wdOcTunePick(row._xbarLimit, g.index) : null;
             if (ex && g.xbarArg !== null) g.xbar = null;
         }
     });
