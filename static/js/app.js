@@ -66,6 +66,7 @@ const TEMPLATES_CONFIG = {
             "        MEM=%Lock Memory Clock%\n" +
             "        MEM_OFFSET=%Memory Clock Offset%\n" +
             "        POWER_LIMIT=%Power Limit%\n" +
+            "        DELAY_OC=%Delay OC%\n" +
             "        ;;\n",
         apply_script_footer:
             "    *)\n" +
@@ -74,12 +75,22 @@ const TEMPLATES_CONFIG = {
             "        ;;\n" +
             "esac\n" +
             "\n" +
-            "echo \"Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT\"\n" +
-            "PY_ARGS=(--setmem \"$MEM\" --setmemoffset \"$MEM_OFFSET\" --setcore \"$CORE\" --setcoreoffset \"$CORE_OFFSET\")\n" +
+            "echo \"Setting GPU OC for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT delay_oc=${DELAY_OC:-0}\"\n" +
+            "# DELAY_OC ( seconds ): the core offset is set that long after the rest, in the background, so this script returns at once and the miner can start meanwhile\n" +
+            "OC_DELAY_PID=/tmp/gpu_apply_ocs_delay.pid\n" +
+            "if [[ -f \"$OC_DELAY_PID\" ]]; then pkill -P \"$(cat \"$OC_DELAY_PID\")\" 2>/dev/null; kill \"$(cat \"$OC_DELAY_PID\")\" 2>/dev/null; rm -f \"$OC_DELAY_PID\"; fi\n" +
+            "[[ \"${DELAY_OC:-0}\" =~ ^[0-9]+$ ]] || DELAY_OC=0\n" +
+            "PY_ARGS=(--setmem \"$MEM\" --setmemoffset \"$MEM_OFFSET\" --setcore \"$CORE\")\n" +
+            "if (( DELAY_OC == 0 )); then PY_ARGS+=(--setcoreoffset \"$CORE_OFFSET\"); fi\n" +
             "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
             "    PY_ARGS+=(--setpl \"$POWER_LIMIT\")\n" +
             "fi\n" +
             "py-nvtool \"${PY_ARGS[@]}\"\n" +
+            "if (( DELAY_OC > 0 )); then\n" +
+            "    echo \"Core offset $CORE_OFFSET is set in $DELAY_OC s ( delay_oc ), in the background\"\n" +
+            "    setsid nohup bash -c 'sleep \"$1\"; echo \"[$(date +%T)] delay_oc: setting the core offset $2\"; py-nvtool --setcoreoffset \"$2\"; rm -f \"$3\"' _ \"$DELAY_OC\" \"$CORE_OFFSET\" \"$OC_DELAY_PID\" >> /tmp/gpu_apply_ocs_delay.log 2>&1 < /dev/null &\n" +
+            "    echo $! > \"$OC_DELAY_PID\"\n" +
+            "fi\n" +
             "EOF\n" +
             "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
         apply_script_footer_rigtune:
@@ -93,7 +104,11 @@ const TEMPLATES_CONFIG = {
             "    echo \"rigtune is not installed on this worker ( tools/rigtune ), nothing applied\"\n" +
             "    exit 1\n" +
             "fi\n" +
-            "echo \"Setting GPU OC with rigtune for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT\"\n" +
+            "echo \"Setting GPU OC with rigtune for algo '$ALGO': core=$CORE (+$CORE_OFFSET) mem=$MEM (+$MEM_OFFSET) power_limit=$POWER_LIMIT delay_oc=${DELAY_OC:-0}\"\n" +
+            "# DELAY_OC ( seconds ): the core offset is set that long after the rest, in the background, so this script returns at once and the miner can start meanwhile\n" +
+            "OC_DELAY_PID=/tmp/gpu_apply_ocs_delay.pid\n" +
+            "if [[ -f \"$OC_DELAY_PID\" ]]; then pkill -P \"$(cat \"$OC_DELAY_PID\")\" 2>/dev/null; kill \"$(cat \"$OC_DELAY_PID\")\" 2>/dev/null; rm -f \"$OC_DELAY_PID\"; fi\n" +
+            "[[ \"${DELAY_OC:-0}\" =~ ^[0-9]+$ ]] || DELAY_OC=0\n" +
             "rt_lock() {\n" +
             "    local IFS=, v out=()\n" +
             "    for v in $1; do\n" +
@@ -133,7 +148,8 @@ const TEMPLATES_CONFIG = {
             "}\n" +
             "# a core voltage offset that is still on from an earlier apply stops rigtune set from unlocking the core or changing memory: clear it first\n" +
             "if [[ -n \"${VOLTAGE_OFFSET:-}\" ]]; then rt_per_gpu \"$VOLTAGE_OFFSET\" rt_volt_clear; fi\n" +
-            "RT_ARGS=(core=\"$(rt_lock \"$CORE\")\" core-offset=\"$CORE_OFFSET\" mem=\"$(rt_lock \"$MEM\")\" mem-offset=\"$MEM_OFFSET\")\n" +
+            "RT_ARGS=(core=\"$(rt_lock \"$CORE\")\" mem=\"$(rt_lock \"$MEM\")\" mem-offset=\"$MEM_OFFSET\")\n" +
+            "if (( DELAY_OC == 0 )); then RT_ARGS+=(core-offset=\"$CORE_OFFSET\"); fi\n" +
             "if [[ -n \"$POWER_LIMIT\" ]]; then\n" +
             "    RT_ARGS+=(power=\"$(rt_power \"$POWER_LIMIT\")\")\n" +
             "fi\n" +
@@ -141,6 +157,11 @@ const TEMPLATES_CONFIG = {
             "# XBAR and the core voltage offset ( experimental ) are set on one GPU at a time\n" +
             "if [[ -n \"${XBAR_RATIO:-}\" ]]; then rt_per_gpu \"$XBAR_RATIO\" rt_xbar_one; fi\n" +
             "if [[ -n \"${VOLTAGE_OFFSET:-}\" ]]; then rt_per_gpu \"$VOLTAGE_OFFSET\" rt_volt_one; fi\n" +
+            "if (( DELAY_OC > 0 )); then\n" +
+            "    echo \"Core offset $CORE_OFFSET is set in $DELAY_OC s ( delay_oc ), in the background\"\n" +
+            "    setsid nohup bash -c 'sleep \"$1\"; echo \"[$(date +%T)] delay_oc: setting the core offset $2\"; rigtune set core-offset=\"$2\"; rm -f \"$3\"' _ \"$DELAY_OC\" \"$CORE_OFFSET\" \"$OC_DELAY_PID\" >> /tmp/gpu_apply_ocs_delay.log 2>&1 < /dev/null &\n" +
+            "    echo $! > \"$OC_DELAY_PID\"\n" +
+            "fi\n" +
             "EOF\n" +
             "sudo chmod +x /usr/local/bin/gpu_apply_ocs.sh",
     },
@@ -8314,18 +8335,20 @@ function buildVoltageCmd(voltage) {
         (id, v) => (Number(v) === 0 ? `rigtune voltage -g ${id} reset` : `rigtune voltage -g ${id} offset=${v} --keep`),
         (v) => (Number(v) === 0 ? "rigtune voltage -g $g reset" : `rigtune voltage -g $g offset=${v} --keep`));
 }
-function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool, xbar, voltage) {
+function buildNvtoolLines(mem, memOffset, core, coreOffset, powerLimit, tool, xbar, voltage, delay) {
+    // delay ( seconds ): the core offset is set that long after the rest, in the background
+    const dl = Math.max(0, Math.floor(Number(delay) || 0));
     if (tool === "rigtune") {
         const each = (v, zero) => String(v).split(",").map((x) => { const t = x.trim(); return t === "-" ? "-" : Number(t) > 0 ? t : zero; }).join(",");   // 0 = auto / default, "-" = leave that GPU alone
-        const a = [`core=${each(core, "auto")}`, `core-offset=${coreOffset}`, `mem=${each(mem, "auto")}`, `mem-offset=${memOffset}`];
+        const a = [`core=${each(core, "auto")}`, ...(dl ? [] : [`core-offset=${coreOffset}`]), `mem=${each(mem, "auto")}`, `mem-offset=${memOffset}`];
         if (String(powerLimit ?? "") !== "") a.push(`power=${each(powerLimit, "default")}`);
         const xb = buildXbarCmd(xbar), vc = buildVoltageCmd(voltage);
-        return `rigtune set ${a.join(" ")}` + (xb ? `; ${xb}` : "") + (vc ? `; ${vc}` : "");
+        return `rigtune set ${a.join(" ")}` + (xb ? `; ${xb}` : "") + (vc ? `; ${vc}` : "") + (dl ? `; ( sleep ${dl}; rigtune set core-offset=${coreOffset} ) &` : "");
     }
     // one call: py-nvtool orders the settings itself ( offsets around the clock locks )
-    let line = `py-nvtool --setmem ${mem} --setmemoffset ${memOffset} --setcore ${core} --setcoreoffset ${coreOffset}`;
+    let line = `py-nvtool --setmem ${mem} --setmemoffset ${memOffset} --setcore ${core}${dl ? "" : ` --setcoreoffset ${coreOffset}`}`;
     if (String(powerLimit ?? "") !== "") line += ` --setpl ${powerLimit}`;
-    return line;
+    return line + (dl ? `; ( sleep ${dl}; py-nvtool --setcoreoffset ${coreOffset} ) &` : "");
 }
 function wdOcUpdateCmd() {
     const out = document.getElementById("wd-oc-cmd");
@@ -8334,7 +8357,7 @@ function wdOcUpdateCmd() {
     const rows = oc ? parseOcScriptRows(oc.Value || "") : [];
     const apply = (wdOcState.applyAlgo || "").toLowerCase();
     const row = rows.find((r) => apply && r.algoNames.some((n) => n.toLowerCase() === apply)) || rows[0];
-    out.value = row ? buildNvtoolLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit, ocToolFromScript(oc.Value || ""), row.xbar, row.voltage) : "";
+    out.value = row ? buildNvtoolLines(row.lockMem, row.memOffset, row.lockCore, row.coreOffset, row.powerLimit, ocToolFromScript(oc.Value || ""), row.xbar, row.voltage, row.delayOc) : "";
 }
 function wdOcSendCmd() {
     if (!workerDetailRig || viewOnlyMode) return;
@@ -20913,7 +20936,7 @@ function renderOcAlgoSuggestions(inputEl) {
     box.scrollTop = prevScrollTop;
 }
 function addOcRow(row, opts) {
-    const r = row || { algo: "", lockCore: 0, coreOffset: 0, powerLimit: "", lockMem: 0, memOffset: 0, xbar: "", voltage: "" };
+    const r = row || { algo: "", delayOc: 0, lockCore: 0, coreOffset: 0, powerLimit: "", lockMem: 0, memOffset: 0, xbar: "", voltage: "" };
     const tbody = document.getElementById("oc-rows");
     if (!tbody) return;
     const rowId = String(++ocRowIdCounter);
@@ -20927,13 +20950,14 @@ function addOcRow(row, opts) {
                 <div class="wdconfig-algo-suggestions hidden"></div>
             </span>
         </td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockMem" value="${escapeHtml(String(r.lockMem ?? 0))}" /></td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="memOffset" value="${escapeHtml(String(r.memOffset ?? 0))}" /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="delayOc" value="${escapeHtml(String(r.delayOc ?? 0))}" title="Core offset delay in seconds ( like WildRig's --gpu-delay-oc ): the core offset is set this long after the other settings, in the background. 0 = no delay" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockCore" value="${escapeHtml(String(r.lockCore ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="coreOffset" value="${escapeHtml(String(r.coreOffset ?? 0))}" /></td>
-        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? ""))}" placeholder="blank = unchanged" title="Blank = leave the power limit unchanged, 0 = reset to the default power limit. Tool rigtune: every number field of the row can be a list, one value per GPU in GPU order ( 250,230,250 ), - leaves that GPU alone" /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="lockMem" value="${escapeHtml(String(r.lockMem ?? 0))}" /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="memOffset" value="${escapeHtml(String(r.memOffset ?? 0))}" /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="xbar" value="${escapeHtml(String(r.xbar ?? ""))}" placeholder="blank = unchanged" title="rigtune only, Linux ( the ratio also on an RTX 3090, the MHz offset RTX 50 only; experimental ): a ratio ( 0.50 up to the factory ratio, caps the XBAR clock at this fraction of the core clock, 0.60 is about 1780 MHz at 2960 MHz core ) or a negative number = MHz offset ( -300, rigtune xbar offset=-300 ). Set on every GPU one by one ( rigtune xbar -g id ratio=.. | offset=.. --keep ). One value for every GPU, or a list per GPU ( 0.60,-300 ), - leaves that GPU alone, 0 puts it back to factory. Blank = not touched." /></td>
         <td><input type="text" class="wdconfig-input oc-input" data-oc-field="voltage" value="${escapeHtml(String(r.voltage ?? ""))}" placeholder="blank = unchanged" title="EXPERIMENTAL - rigtune only, RTX 50 on Linux, not tested on a real card: core voltage offset in mV, -100 to 0, in 5 mV steps ( -5 = 5 mV less at every core clock, on top of the core offset ). Set on every GPU one by one ( rigtune voltage -g id offset=.. --keep ). Too low hangs the card and needs a reboot: go down 5 mV at a time. Use it with the core clock locked. One value for every GPU, or a list per GPU ( -5,-10 ), - leaves that GPU alone, 0 = back to stock. Blank = not touched." /></td>
+        <td><input type="text" class="wdconfig-input oc-input" data-oc-field="powerLimit" value="${escapeHtml(String(r.powerLimit ?? ""))}" placeholder="blank = unchanged" title="Blank = leave the power limit unchanged, 0 = reset to the default power limit. Tool rigtune: every number field of the row can be a list, one value per GPU in GPU order ( 250,230,250 ), - leaves that GPU alone" /></td>
         <td><button class="oc-remove-row" title="Remove row">&times;</button></td>
     `;
     tr.querySelector(".oc-remove-row").addEventListener("click", (ev) => {
@@ -20972,7 +20996,7 @@ function updateOcCmdPreview() {
         return raw === "" ? "0" : raw;
     };
     const plRaw = (tr.querySelector('[data-oc-field="powerLimit"]')?.value ?? "").trim();
-    out.value = buildNvtoolLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw, ocTool, (tr.querySelector('[data-oc-field="xbar"]')?.value ?? "").trim(), (tr.querySelector('[data-oc-field="voltage"]')?.value ?? "").trim());
+    out.value = buildNvtoolLines(field("lockMem"), field("memOffset"), field("lockCore"), field("coreOffset"), plRaw, ocTool, (tr.querySelector('[data-oc-field="xbar"]')?.value ?? "").trim(), (tr.querySelector('[data-oc-field="voltage"]')?.value ?? "").trim(), field("delayOc"));
 }
 async function copyOcCmdPreviewToClipboard() {
     const btn = document.getElementById("btn-oc-copy-cmd-preview");
@@ -21076,6 +21100,11 @@ function collectOcRows() {
             }
             nums[name] = v;
         }
+        const delayRaw = field("delayOc");
+        if (delayRaw !== "" && (!/^\d+$/.test(delayRaw) || Number(delayRaw) > 86400)) {
+            alert(`Row "${algo}": Delay OC is a whole number of seconds ( 0 to 86400 ), 0 = no delay - fix it before applying.`);
+            return null;
+        }
         const xbar = field("xbar").replace(/\s+/g, "");
         if (xbar !== "") {
             if (ocTool !== "rigtune") {
@@ -21101,6 +21130,7 @@ function collectOcRows() {
         rows.push({
             algo,
             algoNames,
+            delayOc: delayRaw === "" ? 0 : Number(delayRaw),
             xbar,
             voltage,
             lockCore: nums.lockCore,
@@ -21146,9 +21176,11 @@ function buildOcScriptFromRows() {
     for (const r of rows) {
         const algoPattern = r.algoNames.map(a => a.toLowerCase()).join("|");
         let block = ocCfg.apply_script_algo_block;
+        if (!/DELAY_OC=/.test(block)) block = block.replace(/^([ \t]*;;)/m, "        DELAY_OC=%Delay OC%\n$1");   // an older templates.json on the server
         if (ocTool === "rigtune") block = block.replace(/^([ \t]*;;)/m, "        XBAR_RATIO=%XBAR Ratio%\n        VOLTAGE_OFFSET=%Voltage Offset%\n$1");
         body += fillPlaceholders(block, {
             "ALGO": algoPattern,
+            "Delay OC": r.delayOc || 0,
             "XBAR Ratio": r.xbar || "",
             "Voltage Offset": r.voltage || "",
             "Lock Core Clock": r.lockCore,
@@ -21238,7 +21270,7 @@ function setOcApplyInvokeLine(scriptText, algo) {
 function parseOcScriptRows(scriptText) {
     const rows = [];
     if (!scriptText) return rows;
-    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)[ \t]*(?:\n\s*XBAR_RATIO=([^\n]*))?(?:\n\s*VOLTAGE_OFFSET=([^\n]*))?(?:\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)")?/gm;
+    const blockRe = /^ {4}([a-z0-9_\-|]+)\)\s*\n\s*CORE=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*CORE_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*MEM_OFFSET=(-?\d+(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)\s*\n\s*POWER_LIMIT=(-?\d*(?:\.\d+)?(?:,-?(?:\d+(?:\.\d+)?)?)*)[ \t]*(?:\n\s*DELAY_OC=(\d*)[ \t]*)?(?:\n\s*XBAR_RATIO=([^\n]*))?(?:\n\s*VOLTAGE_OFFSET=([^\n]*))?(?:\n\s*FAN_MODE="([^"]*)"\s*\n\s*FAN_VALUE="([^"]*)")?/gm;
     const val = (x) => (x.includes(",") ? x : Number(x));   // a comma list ( one value per GPU, rigtune ) stays text
     let m;
     while ((m = blockRe.exec(scriptText)) !== null) {
@@ -21250,9 +21282,10 @@ function parseOcScriptRows(scriptText) {
             lockMem: val(m[4]),
             memOffset: val(m[5]),
             powerLimit: m[6] === "" ? "" : val(m[6]),
-            xbar: (m[7] || "").trim(),
-            voltage: (m[8] || "").trim(),
-            fan: m[10] || "",  // only present in old scripts, used to migrate fan values to the Fan tab
+            delayOc: m[7] ? Number(m[7]) : 0,
+            xbar: (m[8] || "").trim(),
+            voltage: (m[9] || "").trim(),
+            fan: m[11] || "",  // only present in old scripts, used to migrate fan values to the Fan tab
         });
     }
     return rows;

@@ -768,7 +768,7 @@ def save_reset_script(raw):
     return 0, f"GPU reset method saved: {label or 'unknown, the tool of the overclock profile is used'}"
 
 
-_OC_KEYS = ("CORE", "CORE_OFFSET", "MEM", "MEM_OFFSET", "POWER_LIMIT", "XBAR_RATIO", "VOLTAGE_OFFSET")
+_OC_KEYS = ("CORE", "CORE_OFFSET", "MEM", "MEM_OFFSET", "POWER_LIMIT", "XBAR_RATIO", "VOLTAGE_OFFSET", "DELAY_OC")
 
 
 def oc_profiles(text):
@@ -789,7 +789,7 @@ def oc_profiles(text):
                 out[n] = vals
             names = None
             continue
-        m = re.match(r"^(CORE|CORE_OFFSET|MEM|MEM_OFFSET|POWER_LIMIT|XBAR_RATIO|VOLTAGE_OFFSET)=(.*)$", t)
+        m = re.match(r"^(CORE|CORE_OFFSET|MEM|MEM_OFFSET|POWER_LIMIT|XBAR_RATIO|VOLTAGE_OFFSET|DELAY_OC)=(.*)$", t)
         if m:
             v = m.group(2).split("#")[0].strip().strip("\"'").strip()
             vals[m.group(1)] = v
@@ -820,6 +820,10 @@ def _find_rigtune():
     return ([rt] if rt.lower().endswith(".exe") else [sys.executable, rt])
 
 
+def _rt_offset(value):
+    return str(value).strip() or "0"
+
+
 def _rt_list(value, zero):
     """A setting of the profile for rigtune: one value, or a comma list ( one per GPU ). 0 = auto / default, - leaves that GPU alone"""
     out = []
@@ -829,10 +833,50 @@ def _rt_list(value, zero):
     return ",".join(out)
 
 
+_OC_DELAY_TIMER = None
+
+
+def _oc_delay_cancel():
+    """Cancels a core offset that is still waiting for its DELAY_OC ( a new apply, or a GPU reset, must not be followed by an old one )"""
+    global _OC_DELAY_TIMER
+    t, _OC_DELAY_TIMER = _OC_DELAY_TIMER, None
+    if t is not None:
+        t.cancel()
+        _log("[OC] the core offset that was waiting for its delay_oc is cancelled")
+
+
+def _oc_delay_parse(prof):
+    v = str(prof.get("DELAY_OC", "") or "").strip()
+    return int(v) if v.isdigit() else 0
+
+
+def _oc_delay_schedule(seconds, what, work):
+    """delay_oc: runs work() in a timer thread after the delay, so the caller ( and the miner start after it ) does not wait"""
+    import threading
+    global _OC_DELAY_TIMER
+    def run():
+        global _OC_DELAY_TIMER
+        _OC_DELAY_TIMER = None
+        _log(f"[OC] delay_oc: {what}")
+        try:
+            work()
+        except Exception as e:
+            _log(f"[OC] delay_oc failed: {e}")
+    _oc_delay_cancel()
+    t = threading.Timer(seconds, run)
+    t.daemon = True
+    _OC_DELAY_TIMER = t
+    t.start()
+    _log(f"[OC] {what} in {seconds} s ( delay_oc ), in the background")
+
+
 def apply_oc_rigtune(algo, prof, rt_cmd):
     """The profile applied with rigtune: ONE call for all GPUs ( lists per GPU work ), rigtune orders the settings and waits between them. True when it worked"""
     g = lambda k: str(prof.get(k, "")).strip()
-    args = [f"core={_rt_list(g('CORE'), 'auto')}", f"core-offset={g('CORE_OFFSET') or '0'}", f"mem={_rt_list(g('MEM'), 'auto')}", f"mem-offset={g('MEM_OFFSET') or '0'}"]
+    delay = _oc_delay_parse(prof)
+    args = [f"core={_rt_list(g('CORE'), 'auto')}", f"mem={_rt_list(g('MEM'), 'auto')}", f"mem-offset={g('MEM_OFFSET') or '0'}"]
+    if delay == 0:
+        args.insert(1, f"core-offset={g('CORE_OFFSET') or '0'}")
     if g("POWER_LIMIT") != "":
         args.append(f"power={_rt_list(g('POWER_LIMIT'), 'default')}")
     _log(f"[OC] Setting GPU OC with rigtune for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
@@ -841,6 +885,9 @@ def apply_oc_rigtune(algo, prof, rt_cmd):
     if g("VOLTAGE_OFFSET") != "":
         _log(f"[OC] voltage offset {g('VOLTAGE_OFFSET')} not applied: rigtune sets the core voltage offset on Linux only")
     ok = _run_tool("rigtune set " + " ".join(args), rt_cmd + ["set"] + args, timeout=90, nvtool=True, tag="OC")
+    if delay > 0:
+        off = f"core-offset={_rt_offset(g('CORE_OFFSET'))}"
+        _oc_delay_schedule(delay, f"setting the core offset {g('CORE_OFFSET') or '0'}", lambda: _run_tool("rigtune set " + off, rt_cmd + ["set", off], timeout=90, nvtool=True, tag="OC"))
     _log(f"[OC] Done, {0 if ok else 1} warning(s)")
     return ok
 
@@ -862,6 +909,7 @@ def apply_oc(algo):
     except Exception as e:
         _log(f"[OC] Could not read gpu_apply_ocs.sh: {e}")
         return False
+    _oc_delay_cancel()
     prof = profiles.get(algo.lower())
     if prof is None:
         _log(f"[OC] No OC profile defined for algo '{algo}' - add a row for it in the dashboard's Overclock module")
@@ -891,7 +939,8 @@ def apply_oc(algo):
         return False
     g = lambda k: str(prof.get(k, "")).strip()
     _log(f"[OC] Setting GPU OC for algo '{algo}': core={g('CORE')} (+{g('CORE_OFFSET')}) mem={g('MEM')} (+{g('MEM_OFFSET')}) power_limit={g('POWER_LIMIT')}")
-    steps = [("--setmem", g("MEM")), ("--setmemoffset", g("MEM_OFFSET")), ("--setcore", g("CORE")), ("--setcoreoffset", g("CORE_OFFSET")), ("--setpl", g("POWER_LIMIT"))]
+    delay = _oc_delay_parse(prof)
+    steps = [("--setmem", g("MEM")), ("--setmemoffset", g("MEM_OFFSET")), ("--setcore", g("CORE"))] + ([] if delay else [("--setcoreoffset", g("CORE_OFFSET"))]) + [("--setpl", g("POWER_LIMIT"))]
     opts = [x for opt, val in steps if val != "" for x in (opt, val)]
     warnings = 0
     for gid in ids:
@@ -899,6 +948,12 @@ def apply_oc(algo):
         if opts and not _run_tool(f"py-nvtool {' '.join(opts)}", nvt_cmd + ["-i", gid] + opts, timeout=45, nvtool=True, tag="OC"):
             warnings += 1
             time.sleep(0.5)
+    if delay > 0 and g("CORE_OFFSET") != "":
+        off = g("CORE_OFFSET")
+        def later():
+            for gid in ids:
+                _run_tool(f"py-nvtool --setcoreoffset {off}", nvt_cmd + ["-i", gid, "--setcoreoffset", off], timeout=45, nvtool=True, tag="OC")
+        _oc_delay_schedule(delay, f"setting the core offset {off}", later)
     _log(f"[OC] Done, {warnings} warning(s)")
     return warnings == 0
 
@@ -907,6 +962,7 @@ def gpu_reset(power_limit=""):
     """Flightsheet reset_oc true: after the miner has stopped every NVIDIA GPU is reset in a fixed order, each step never fatal:
     1. - 2. ONE py-nvtool call: core offset 0, mem offset 0, unlock mem, unlock core ( 1 second between the steps, same as rigtune ), 3. fans are left alone, 4. the power limit ( the card's default, or power_limit watts when the flightsheet has mc_reset_power_limit ). Offsets need py-nvtool or rigtune ( py-nvtool.py in the agent folder, or PY_NVTOOL_PATH, or on the PATH ), without
     it only the locked clocks are reset ( nvidia-smi -rgc / -rmc ). Runs as administrator or not at all, a refusal is logged"""
+    _oc_delay_cancel()
     try:
         smi = _find_tool(["nvidia-smi", "nvidia-smi.exe"], None, [
             os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "System32", "nvidia-smi.exe"),

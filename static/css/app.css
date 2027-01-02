@@ -8930,7 +8930,9 @@ body.layout-left #overview-dialog {
 .oc-table th:nth-child(-n+6),
 .oc-table td:nth-child(-n+6),
 .oc-table th:nth-child(8),
-.oc-table td:nth-child(8) {
+.oc-table td:nth-child(8),
+.oc-table th:nth-child(9),
+.oc-table td:nth-child(9) {
     width: 1%;
     white-space: nowrap;
 }
@@ -9003,11 +9005,11 @@ body.layout-left #overview-dialog {
 
 /* Overclock table: Lock Mem, Mem Offset, Lock Core, Core Offset and Power Limit W share the open space evenly */
 #oc-modal .oc-table { table-layout: fixed; width: 100%; }
-#oc-modal .oc-table th:nth-child(n+2):nth-child(-n+8),
-#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+8) { width: auto; white-space: normal; }
-#oc-modal .oc-table th:nth-child(9),
-#oc-modal .oc-table td:nth-child(9) { width: 28px; padding-left: 0; padding-right: 0; text-align: center; }
-#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+8) .oc-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+#oc-modal .oc-table th:nth-child(n+2):nth-child(-n+9),
+#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+9) { width: auto; white-space: normal; }
+#oc-modal .oc-table th:nth-child(10),
+#oc-modal .oc-table td:nth-child(10) { width: 28px; padding-left: 0; padding-right: 0; text-align: center; }
+#oc-modal .oc-table td:nth-child(n+2):nth-child(-n+9) .oc-input { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
 
 #overview-dialog .rig-row .rig-main > div:last-child {
     color: #3fb950;

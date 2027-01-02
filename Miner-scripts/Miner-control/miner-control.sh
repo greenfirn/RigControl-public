@@ -60,6 +60,15 @@ SHUTDOWN_REQUESTED=0
 : "${RESET_POWER_LIMIT:=}"
 : "${START_SCRIPT:=}"
 : "${STOP_SCRIPT:=}"
+# a core offset that gpu_apply_ocs.sh still waits to set ( the DELAY_OC of the overclock profile ) must not come after a GPU reset
+_oc_delay_cancel() {
+    local f=/tmp/gpu_apply_ocs_delay.pid
+    [[ -f "$f" ]] || return 0
+    pkill -P "$(cat "$f")" 2>/dev/null || true
+    kill "$(cat "$f")" 2>/dev/null || true
+    rm -f "$f"
+    return 0
+}
 _reset_pl() { if [[ "${RESET_OC_ON_IDLE,,}" == "true" && -n "$RESET_POWER_LIMIT" ]]; then echo "$RESET_POWER_LIMIT"; else echo "$POWER_LIMIT"; fi; }
 kill_tree() {
     local sig="$1" pid="$2" c
@@ -637,6 +646,7 @@ stop_miner_plain() {
     kill_by_pid_plain
     if [[ "${RESET_OC,,}" == "true" ]]; then
         echo "$(date): Resetting GPU clocks and power limits..."
+        _oc_delay_cancel
         /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || echo "$(date): WARNING: GPU reset failed ( exit $? ) - carrying on"
     fi
     echo "$(date): Verifying cleanup..."
@@ -821,6 +831,7 @@ stop_miner_screen() {
     fi
     if [[ "${RESET_OC,,}" == "true" ]]; then
         echo "$(date): Resetting GPU clocks and power limits..."
+        _oc_delay_cancel
         /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || echo "$(date): WARNING: GPU reset failed ( exit $? ) - carrying on"
     fi
     echo "$(date): Verifying cleanup..."
@@ -949,6 +960,7 @@ stop_miner() {
         if [[ "${RESET_OC_ON_IDLE,,}" == "true" && "${RESET_OC,,}" != "true" ]]; then
             if _call_ok oc_stop_calls "$OC_STOP_CALL_LIMIT"; then
                 echo "$(date): RESET_OC_ON_IDLE - resetting GPU clocks and power limits..."
+                _oc_delay_cancel
                 /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || echo "$(date): WARNING: GPU reset failed - carrying on"
             else
                 echo "$(date): OC stop call limit ( $OC_STOP_CALL_LIMIT ) reached - no OC reset"
@@ -958,6 +970,7 @@ stop_miner() {
         if [[ "${RESET_OC,,}" == "true" || "${RESET_OC_ON_IDLE,,}" == "true" ]]; then
             if _call_ok oc_stop_calls "$OC_STOP_CALL_LIMIT"; then
                 echo "$(date): MINER_START_STOP=false - no miner stop, resetting GPU clocks and power limits..."
+                _oc_delay_cancel
                 /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || echo "$(date): WARNING: GPU reset failed - carrying on"
             else
                 echo "$(date): OC stop call limit ( $OC_STOP_CALL_LIMIT ) reached - no OC reset"
