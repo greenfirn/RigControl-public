@@ -14760,8 +14760,8 @@ const UPDATE_AGENT_EXTRAS = [
     ["update-agent-x-fan", "Fan-curve", () => FAN_INSTALL_CMD],
     ["update-agent-x-rigtune", "rigtune", () => updateAgentRawCmd("tools/rigtune/rigtune.py", 'sudo install -m 755 "$f" /usr/local/bin/rigtune && sudo chmod 755 /usr/local/bin/rigtune && { systemctl is-active --quiet fan-curve.service 2>/dev/null && sudo systemctl restart fan-curve.service; true; }')],
 ];
-// rigtune is also updated on Windows workers ( windows.tools.update <tool>: one file into the agent folder, checked against SHA256SUMS, nothing restarted )
-const UPDATE_AGENT_WIN_TOOLS = { "update-agent-x-rigtune": "rigtune" };
+// rigtune and the fan curve are also updated on Windows workers ( windows.tools.update <tool>: the files into the agent folder, checked against SHA256SUMS; a running fan curve is restarted )
+const UPDATE_AGENT_WIN_TOOLS = { "update-agent-x-rigtune": "rigtune", "update-agent-x-fan": "fan" };
 function updateAgentExtrasChosen() {
     return UPDATE_AGENT_EXTRAS.filter(([id]) => document.getElementById(id)?.checked);
 }
@@ -14871,7 +14871,7 @@ async function runUpdateAgentDetected(all) {
         if (UPDATE_AGENT_WIN_TOOLS[id] && groups.windows.length) {
             cmdModalRigOverride = groups.windows;
             setActionOutputLabel(`Updating ${label} on {n} ( Windows )`);
-            await sendDirect(mark + `windows.tools.update ${UPDATE_AGENT_WIN_TOOLS[id]}`, { started: true, terse: true, failedOnly: true, note: `${label} is updated in the agent folder, nothing is restarted` });
+            await sendDirect(mark + `windows.tools.update ${UPDATE_AGENT_WIN_TOOLS[id]}`, { started: true, terse: true, failedOnly: true, note: `${label} is updated in the agent folder` });
         }
     }
     for (const [k, , key, label] of todo) {

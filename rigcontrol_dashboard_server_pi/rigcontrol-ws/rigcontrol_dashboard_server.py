@@ -5612,7 +5612,7 @@ def mirror_rewrite(command: str) -> str:
     for wcmd in ("windows.agent.update", "windows.agent.check"):
         if re.match(r"^" + re.escape(wcmd) + r"(\s|$)", command.strip()):   # the command itself, not windows.agent.update.log
             return wcmd + " " + base
-    mt = re.match(r"^(windows\.tools\.update\s+(?:rigtune))$", command.strip())   # one tool into the agent folder
+    mt = re.match(r"^(windows\.tools\.update\s+(?:rigtune|fan))$", command.strip())   # one tool into the agent folder
     if mt:
         return mt.group(1) + " " + base
     out = command.replace(MIRROR_RAW, base)
@@ -5636,7 +5636,7 @@ def mirror_wants(command: str) -> bool:
         return False
     if re.match(r"^windows\.agent\.(update|check)(\s|$)", c.strip()):   # not windows.agent.update.log
         return " " not in c.strip()
-    if re.match(r"^windows\.tools\.update\s+(rigtune)$", c.strip()):
+    if re.match(r"^windows\.tools\.update\s+(rigtune|fan)$", c.strip()):
         return True
     return MIRROR_RAW in c
 def _probe_location(repo: str, branch: str) -> Tuple[bool, str]:

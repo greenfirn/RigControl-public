@@ -731,12 +731,14 @@ def check_agent_files(base=None):
         out.append("RESULT: the Windows agent is up to date ( every file matches the repo SHA256SUMS )")
     out.append("( rigcontrol_agent.conf and your start-*.bat launchers are yours and are not compared )")
     return (1 if bad else 0), "\n".join(out)
-WIN_TOOL_FILES = {"rigtune": ("tools/rigtune/rigtune.py", "rigtune.py"), "py-nvtool": ("py-nvtool/py-nvtool.py", "py-nvtool.py")}
+WIN_TOOL_FILES = {"rigtune": [("tools/rigtune/rigtune.py", "rigtune.py")], "py-nvtool": [("py-nvtool/py-nvtool.py", "py-nvtool.py")],
+                  "fan": [("rigcontrol_agent/windows/fan/rigcontrol_fan_curve_win.py", "fan/rigcontrol_fan_curve_win.py"), ("rigcontrol_agent/windows/fan/rigcontrol_fan_control_win.py", "fan/rigcontrol_fan_control_win.py")]}
 def update_win_tool(tool, base=None):
-    """windows.tools.update rigtune | py-nvtool: downloads that one tool into the agent folder ( GitHub, or the dashboard server mirror when it sends its
-    address ), checks it against SHA256SUMS first and replaces the old file only when it matches. Nothing is restarted. ( returncode, text )"""
+    """windows.tools.update rigtune | py-nvtool | fan: downloads that tool ( fan = the fan curve files of the fan folder ) into the agent folder ( GitHub, or the dashboard server mirror when it sends its
+    address ), checks every file against SHA256SUMS first and replaces the old files only when all match. Nothing is restarted, except a running fan curve ( fan ),
+    which is restarted so it runs the new daemon. ( returncode, text )"""
     import hashlib, ssl, urllib.request
-    rel, name = WIN_TOOL_FILES[tool]
+    files = WIN_TOOL_FILES[tool]
     raw = base or "https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
     ctx = None
     if base:
@@ -750,28 +752,48 @@ def update_win_tool(tool, base=None):
             return r.read(limit)
     try:
         sums = get(raw + "/SHA256SUMS", 5_000_000).decode("utf-8", "replace")
-        data = get(raw + "/" + rel, 5_000_000)
     except Exception as e:
-        return 1, f"could not download {rel} from {'the dashboard server' if base else 'GitHub'} ( {e} ), nothing was changed"
-    want = ""
-    for line in sums.splitlines():
-        m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(\S.*)$", line.strip())
-        if m and m.group(2).strip() == rel:
-            want = m.group(1).lower()
-    if not want:
-        return 1, f"{rel} is not in SHA256SUMS, nothing was changed"
-    if hashlib.sha256(data).hexdigest() != want and hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() != want:
-        return 1, f"{rel} does not match SHA256SUMS ( right after a push GitHub can serve an old copy for a moment ), nothing was changed"
-    dest = os.path.join(AGENT_DIR, name)
-    tmp = dest + ".new"
-    try:
-        with open(tmp, "wb") as f:
-            f.write(data)
-        os.replace(tmp, dest)
-    except Exception as e:
-        return 1, f"could not write {dest}: {e}"
-    log(f"[Update] {name} updated from {'the dashboard server mirror' if base else 'GitHub'}")
-    return 0, f"{name} updated in {AGENT_DIR} ( {len(data)} bytes, SHA256 matches ), nothing was restarted"
+        return 1, f"could not download SHA256SUMS from {'the dashboard server' if base else 'GitHub'} ( {e} ), nothing was changed"
+    fetched = []
+    for rel, name in files:
+        try:
+            data = get(raw + "/" + rel, 5_000_000)
+        except Exception as e:
+            return 1, f"could not download {rel} from {'the dashboard server' if base else 'GitHub'} ( {e} ), nothing was changed"
+        want = ""
+        for line in sums.splitlines():
+            m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(\S.*)$", line.strip())
+            if m and m.group(2).strip() == rel:
+                want = m.group(1).lower()
+        if not want:
+            return 1, f"{rel} is not in SHA256SUMS, nothing was changed"
+        if hashlib.sha256(data).hexdigest() != want and hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() != want:
+            return 1, f"{rel} does not match SHA256SUMS ( right after a push GitHub can serve an old copy for a moment ), nothing was changed"
+        fetched.append((name, data))
+    for name, data in fetched:
+        dest = os.path.join(AGENT_DIR, *name.split("/"))
+        tmp = dest + ".new"
+        try:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, dest)
+        except Exception as e:
+            return 1, f"could not write {dest}: {e}"
+        log(f"[Update] {name} updated from {'the dashboard server mirror' if base else 'GitHub'}")
+    text = f"{', '.join(n for n, _ in fetched)} updated in {AGENT_DIR} ( SHA256 matches )"
+    if tool == "fan" and FAN_CONTROL_AVAILABLE:
+        try:
+            if fan_control.running():
+                text += ", the running fan curve: " + str(fan_control.restart())
+            else:
+                text += ", the fan curve is not running"
+        except Exception as e:
+            text += f", the fan curve could not be restarted ( {e} )"
+        text += ". The fan control module itself ( rigcontrol_fan_control_win.py ) is used after the next agent restart"
+    else:
+        text += ", nothing was restarted"
+    return 0, text
 def translate_linux_command(command):
     """The dashboard asks for logs / config with Ubuntu commands ( tail, journalctl, cat /etc/rigcontrol/..., df, ps ). Answer them from the
     Windows equivalents. None = not one of these, run it as usual. Otherwise ( returncode, output )"""
@@ -798,7 +820,7 @@ def translate_linux_command(command):
         if not MINER_CONTROL_AVAILABLE:
             return 1, "miner-control is not installed on this worker"
         return miner_control.update_miners(socket.gethostname(), m.group(1) == "1", [x for x in (m.group(2) or "").split(",") if x])
-    m = re.match(r"^windows\.tools\.update\s+(rigtune|py-nvtool)(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)
+    m = re.match(r"^windows\.tools\.update\s+(rigtune|py-nvtool|fan)(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)
     if m:
         return update_win_tool(m.group(1).lower(), m.group(2))
     m = re.match(r"^windows\.agent\.check(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)

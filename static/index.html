@@ -1063,7 +1063,7 @@
                 <div class="input-help update-agent-gap" id="update-agent-groups"></div>
                 <div class="input-help update-agent-gap">Update = the selected workers, Update all = every worker the dashboard knows. Each worker gets the update for the agent it runs ( detected from what it reports ).</div>
                 <div class="update-agent-gap" id="update-agent-extra">
-                    <div class="input-help">Only update these ( rigtune also on Windows workers, the rest on the Linux workers ), with one ticked the agent itself is not updated:</div>
+                    <div class="input-help">Only update these ( rigtune and Fan-curve also on Windows workers, the rest on the Linux workers ), with one ticked the agent itself is not updated:</div>
                     <div class="update-agent-extra-row">
                     <label class="checkbox-label" title="Writes the miner scripts ( lib/ install, config and start scripts ) on the workers: Miner-scripts/write-script-files.sh. Restart the miner services afterwards.">
                         <input type="checkbox" id="update-agent-x-scripts"> <span class="checkbox-text">Miner scripts</span>
@@ -1077,7 +1077,7 @@
                     <label class="checkbox-label" title="Installs / updates the scheduler ( rigcontrol_scheduler.sh ), keeps its schedule.">
                         <input type="checkbox" id="update-agent-x-scheduler"> <span class="checkbox-text">Scheduler</span>
                     </label>
-                    <label class="checkbox-label" title="Installs / updates the fan-curve script ( gpu_apply_fans.sh ), keeps your fan profiles.">
+                    <label class="checkbox-label" title="Installs / updates the fan-curve script ( gpu_apply_fans.sh ), keeps your fan profiles. On Windows workers the fan curve files in the agent folder\fan are replaced and a running fan curve is restarted.">
                         <input type="checkbox" id="update-agent-x-fan"> <span class="checkbox-text">Fan-curve</span>
                     </label>
                     <label class="checkbox-label" title="Installs / updates rigtune ( tools/rigtune ) to /usr/local/bin/rigtune, used by overclocking profiles and the fan curve ( fan-curve.service is restarted if it is active ). On Windows workers rigtune.py in the agent folder is replaced.">
