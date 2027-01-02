@@ -3760,8 +3760,8 @@
                 </div>
                 <div class="fs-editor-panel oc-sub-profiles">
                     <div class="wdconfig-settings-panel" id="oc-settings-panel">
-                        <div class="section-header">* Best to use the miner's own overclocking commands when available, This is meant to be a backup option.</div>
                         <div class="section-header">- Overclocks are only used when the flightsheet has APPLY_OC enabled.</div>
+                        <div class="section-header">- rigtune: on clock changes core voltage offset, XBAR, and core offset are all cleared back to defaults before applying new settings</div>
                         <div style="height: 1em;"></div>
                         <div class="settings-section">
                             <div class="section-header">Per-Algorithm Overclock Settings</div>
@@ -3839,9 +3839,9 @@
                         </div>
                         <div class="field-group oc-algo-apply-group">
                             <label for="oc-tool-select">Tool</label>
-                            <select id="oc-tool-select" class="cmd-select oc-algo-apply-select" title="The tool this profile applies the overclock with on the worker. rigtune is a test option: it must be installed on the worker ( tools/rigtune ), the worker's gpu_apply_ocs.sh is replaced when this profile is sent.">
+                            <select id="oc-tool-select" class="cmd-select oc-algo-apply-select" title="The tool this profile applies the overclock with on the worker. It must be installed on the worker ( tools/rigtune ), the worker's gpu_apply_ocs.sh is replaced when this profile is sent.">
+                                <option value="rigtune">rigtune</option>
                                 <option value="py-nvtool">py-nvtool</option>
-                                <option value="rigtune">rigtune (test)</option>
                             </select>
                         </div>
                         <div class="cmd-btn-row">

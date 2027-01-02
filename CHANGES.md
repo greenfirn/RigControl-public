@@ -1,5 +1,15 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overclocking: rigtune is the default tool, "(test)" removed
+
+**What:** the Tool dropdown on the Overclocking Profiles tab lists rigtune first and calls it just "rigtune" ( tooltip no longer says test option ). A new profile ( empty script ) starts with rigtune. Saved scripts are unchanged: one without the `# OC_TOOL=rigtune` marker still reads as py-nvtool, so existing profiles do not switch tools.
+**Verified:** `node --check app.js`; not viewed in a browser.
+
+## Overclocking page: backup-option note removed
+
+**What:** removed the line "* Best to use the miner's own overclocking commands when available, This is meant to be a backup option." from the Profiles tab of the Overclocking page ( `static/index.html` ). The "Overclocks are only used when the flightsheet has APPLY_OC enabled" line stays, and a new line follows it: "- rigtune: on clock changes core voltage offset, XBAR, and core offset are all cleared back to defaults before applying new settings".
+**Verified:** text searched for, no other copy in the repo; not viewed in a browser.
+
 ## rigtune 1.29: `set` takes `xbar=` and `voltage=` ( one call sets everything in order )
 
 **What:** `rigtune set` now accepts `xbar=RATIO|-MHZ|0` and `voltage=MV|0` ( per-GPU comma lists and `-` work like the other settings ). Order ( every `set` that touches a clock, core / mem / offsets, xbar or voltage; a power-only or fan-only set leaves it alone ): a core voltage offset still on is cleared, XBAR ratio and offset go back to factory ( skipped quietly on a card without XBAR control ), a core offset that is on is cleared, then the normal clock/power steps, then the new XBAR, then the new voltage offset; with `core-offset-delay` they come after the delayed core offset. Same private interface and checks as `rigtune xbar` / `rigtune voltage` ( driver 595+, RTX 50, ratio only on a 3090; voltage goes down in 5 mV steps ). The rigtune footer in the Overclock profile ( `templates.json` + `app.js` defaults ) now builds ONE `rigtune set core=... core-offset=... mem=... mem-offset=... xbar=... voltage=... core-offset-delay=N power=...`; the separate `rigtune xbar` / `rigtune voltage` shell functions are gone. The manual command preview shows the same single command. README settings table updated.

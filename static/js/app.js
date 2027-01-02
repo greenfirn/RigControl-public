@@ -21118,10 +21118,11 @@ function collectOcRows() {
     }
     return rows;
 }
-// the tool a profile applies with: py-nvtool ( default ) or rigtune ( test ), kept in the script as "# OC_TOOL=rigtune"
-let ocTool = "py-nvtool";
+// the tool a profile applies with: rigtune ( default for a new profile ) or py-nvtool ( a saved script without the marker ), kept in the script as "# OC_TOOL=rigtune"
+let ocTool = "rigtune";
 function ocToolFromScript(scriptText) {
     const m = (scriptText || "").match(/^[ \t]*#[ \t]*OC_TOOL[ \t]*=[ \t]*(\S+)/m);
+    if (!String(scriptText || "").trim()) return "rigtune";   // a new profile
     return m && m[1] === "rigtune" ? "rigtune" : "py-nvtool";
 }
 function ocWithTool(scriptText, tool) {
