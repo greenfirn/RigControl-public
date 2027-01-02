@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## rigtune 1.24: XBAR ratio on an RTX 3090 ( tooltips, reset comments )
+
+**What:** `tools/rigtune` is 1.24: the XBAR `ratio=` works on an RTX 3090 ( not the MHz offset, not voltage; not yet written to a real card ). The XBAR / Voltage tooltips of the OC tuning tab and the Overclock profile editor say so, and the comment of the XBAR line in `gpu_reset-Nvidia(rigtune).sh` and `oc_reset.json` ( kept identical ) now reads "RTX 50, and the ratio of an RTX 3090". No code changes: the XBAR column already takes a ratio, and the reset script already calls `rigtune xbar -g N reset`.
+**Verified:** `node --check`; the `oc_reset.json` rigtune script equals the `Overclocks/` file. Not run: a browser, a real 3090.
+**Note:** workers need rigtune 1.24 ( the rigtune box of the Update Agent dialog ); `oc_reset.json` on the server only changes a comment, replacing it is optional. Rerun `tools\make-sha256sums.bat`.
+
 ## Page titles under "← Overview"
 
 **What:** Settings, Flightsheets, Scheduler, Overclocking, Fan, Watchdog and Profitability show their name as a title under the "← Overview" line ( added with the back button in `addTabBackButtons`, names in `TAB_PAGE_TITLES` ). Status Log and the other pages are unchanged.
