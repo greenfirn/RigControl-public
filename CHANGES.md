@@ -1,5 +1,17 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Overclocks: gpu_reset-Nvidia(rigtune).sh renamed to (rigtune-manual)
+
+**What:** `Overclocks/gpu_reset-Nvidia(rigtune).sh` is now `gpu_reset-Nvidia(rigtune-manual).sh`, the file of the "rigtune (manual)" method ( its first line says "rigtune manual" ). `oc_reset.json` ( `file` ) and the comment in `gpu_reset-Nvidia(rigtune-reset).sh` point to the new name.
+**Verified:** the `oc_reset.json` scripts equal their `Overclocks/` files ( all five ).
+**Note:** replace `oc_reset.json` on the server ( `--update --jsons oc_reset.json` ) to get the new file name and first line, and rerun `tools\make-sha256sums.bat` ( the old name is still in SHA256SUMS until then ).
+
+## Windows agent: GPU reset knows rigtune (reset) and rigtune (manual)
+
+**What:** the Windows agent tells the two rigtune reset scripts of the Reset tab apart. **rigtune (reset)** ( the script with `rigtune reset -g` ) makes the agent run one `rigtune reset -g <id>` per GPU ( with `--power <watts>` when the flightsheet has a reset power limit ), rigtune doing all the steps itself. **rigtune (manual)** keeps the step by step reset ( core offset, mem offset, unlock mem, unlock core, power limit ) as before. The reply of applying the Reset tab to a Windows worker names the method ( `GPU reset method saved: rigtune (reset)` ). py-nvtool, nvidia-smi and no saved script work as before.
+**Verified:** `ast.parse`; the method detection on the five scripts of `oc_reset.json` ( rigtune-reset, rigtune, py-nvtool, nvidia-smi, AMD = none ). Not run: the agent on Windows ( `rigtune reset` on Windows has not been seen: its XBAR / voltage part is Linux only and may log a warning ).
+**Note:** update the Windows agent ( Update Agent > Windows ) and send the Reset tab to the worker again. Rerun `tools\make-sha256sums.bat`.
+
 ## Update Agent dialog: rigtune / py-nvtool also on Windows workers
 
 **What:** ticking **rigtune** and / or **py-nvtool** in the Update Agent dialog ( "only update these" ) now also updates Windows workers: the dashboard sends them `windows.tools.update rigtune` ( or `py-nvtool` ). The agent downloads that one file ( `tools/rigtune/rigtune.py` / `py-nvtool/py-nvtool.py` ) into its folder as `rigtune.py` / `py-nvtool.py`, from GitHub or from the dashboard server mirror when that is on ( with the server CA, like the agent update ), checks it against `SHA256SUMS` first and replaces the old file only when it matches. Nothing is restarted, a running miner keeps its old copy until the next reset / apply. Linux workers get the same commands as before ( both kinds in one go when both are selected ). Both dashboard servers rewrite the command to the mirror like `windows.agent.update`.

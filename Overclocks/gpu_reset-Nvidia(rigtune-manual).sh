@@ -1,4 +1,4 @@
-# -- write gpu reset script ( rigtune ) --
+# -- write gpu reset script ( rigtune manual ) --
 # needs rigtune in /usr/local/bin ( tools/rigtune, or the rigtune box of the Update Agent dialog )
 # the same arguments as the py-nvtool version ( gpu_reset-Nvidia(py-nvtool).sh ). each reset step is its own line with a 1 second wait, the order is
 # core voltage offset, core offset, mem offset, unlock mem, unlock core, XBAR ( the same as `rigtune reset`, see tools/rigtune/gpu_reset_poststop.sh for the one line version ).

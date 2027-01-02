@@ -731,10 +731,13 @@ def handles_reset_script(raw):
 
 
 def _reset_method_of(body):
-    """The tool a GPU reset script uses ( from the lines that are not comments ): rigtune, py-nvtool, nvidia-smi or "" """
+    """The tool a GPU reset script uses ( from the lines that are not comments ): rigtune-reset ( one `rigtune reset` per GPU, "rigtune (reset)" in the
+    Reset tab ), rigtune ( step by step, "rigtune (manual)" ), py-nvtool, nvidia-smi or "" """
     code = "\n".join(ln for ln in (body or "").splitlines() if not ln.lstrip().startswith("#"))
     for name in ("rigtune", "py-nvtool", "nvidia-smi"):
         if re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", code):
+            if name == "rigtune" and re.search(r"(?<![\w-])rigtune\s+reset\b", code):
+                return "rigtune-reset"
             return name
     return ""
 
@@ -761,7 +764,8 @@ def save_reset_script(raw):
         f.write(body)
     os.replace(tmp, RESET_SCRIPT)
     method = _reset_method_of(body)
-    return 0, f"GPU reset method saved: {method or 'unknown, the tool of the overclock profile is used'}"
+    label = {"rigtune-reset": "rigtune (reset)", "rigtune": "rigtune (manual)"}.get(method, method)
+    return 0, f"GPU reset method saved: {label or 'unknown, the tool of the overclock profile is used'}"
 
 
 _OC_KEYS = ("CORE", "CORE_OFFSET", "MEM", "MEM_OFFSET", "POWER_LIMIT", "XBAR_RATIO", "VOLTAGE_OFFSET")
@@ -925,11 +929,11 @@ def gpu_reset(power_limit=""):
             nvt_cmd = None
             _log("[GPU-RESET] reset method from the Reset tab: nvidia-smi ( locked clocks only )")
         else:
-            want_rt = method == "rigtune" or (not method and _oc_uses_rigtune())
+            want_rt = method in ("rigtune", "rigtune-reset") or (not method and _oc_uses_rigtune())
             rt_cmd = _find_rigtune() if want_rt else None
             src = "reset method from the Reset tab" if method else "the overclock profile uses"
             if rt_cmd:
-                _log(f"[GPU-RESET] {src} rigtune: the reset is made with rigtune")
+                _log(f"[GPU-RESET] {src} rigtune{' ( reset )' if method == 'rigtune-reset' else ''}: the reset is made with rigtune")
             elif want_rt:
                 _log(f"[GPU-RESET] {src} rigtune but rigtune was not found ( rigtune.py in the agent folder, or RIGTUNE_PATH ), py-nvtool is used")
         _log("[GPU-RESET] Starting GPU reset sequence...")
@@ -946,6 +950,13 @@ def gpu_reset(power_limit=""):
         warnings = 0
         for gid in ids:
             _log(f"[GPU-RESET] Resetting NVIDIA GPU {gid}")
+            if rt_cmd and method == "rigtune-reset":
+                # rigtune (reset): one `rigtune reset` per GPU, rigtune orders the steps itself ( the power limit too: the card's default, or power_limit watts )
+                watts = str(power_limit).strip()
+                extra = ["--power", watts] if watts.isdigit() and int(watts) > 1 else []
+                _log(f"[GPU-RESET] GPU {gid}: rigtune reset{' --power ' + watts if extra else ''}")
+                warnings += 0 if _run_tool("rigtune reset" + (" --power " + watts if extra else ""), rt_cmd + ["reset", "-g", gid] + extra, timeout=90, nvtool=True) else 1
+                continue
             if rt_cmd:
                 # one rigtune call per step, 1 second between them ( the order of rigtune reset ): core offset, mem offset, unlock mem, unlock core
                 _log(f"[GPU-RESET] GPU {gid} steps 1-2/4: core offset, mem offset, unlock mem, unlock core ( rigtune )")
