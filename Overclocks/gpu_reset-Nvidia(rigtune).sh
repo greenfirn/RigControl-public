@@ -67,7 +67,7 @@ reset_nvidia_gpus() {
         sleep 1
         rigtune set -g "$id" core=auto
         sleep 1
-        # XBAR back to factory ( RTX 50, and the ratio of an RTX 3090; rigtune reset only reports it, this line resets it; on other cards it only prints a message )
+        # XBAR back to factory ( RTX 50, and the ratio of an RTX 3090; on other cards this line only prints a message )
         rigtune xbar -g "$id" reset
         sleep 1
 

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## OC Reset: "rigtune (reset)" method, the step by step one is "rigtune (manual)"
+
+**What:** a new first method in `oc_reset.json` ( the default of the Reset tab ): **rigtune (reset)** runs one `rigtune reset -g "$id"` per GPU ( rigtune puts the voltage offset, locks, offsets, power limit and XBAR back itself ). The power limit arguments are the same as the other scripts: none / 0 = stock, a watts value ( one for all, or one per GPU ), 1 = leave that GPU's limit alone ( sent as `--power -` ). The old step by step script is renamed **rigtune (manual)**. Example file: `Overclocks/gpu_reset-Nvidia(rigtune-reset).sh`. The comment of the XBAR line in the manual script was wrong for rigtune 1.28 ( `rigtune reset` does put the XBAR ratio back ) and is corrected, in both the file and `oc_reset.json`.
+**Verified:** `bash -n` of the new script; the `oc_reset.json` scripts equal the five `Overclocks/gpu_reset-*.sh` files; rigtune's argument parser takes `reset -g 0 --power - -n` ( stopped at the missing NVML library, no GPU in the sandbox ). Not run: the script on a worker.
+**Note:** replace `oc_reset.json` on the server ( `--update --jsons oc_reset.json`, or Update Server > replace json(s) ) and Ctrl+F5. Rerun `tools\make-sha256sums.bat`.
+
 ## OC tuning: all readings on a line under the editable boxes
 
 **What:** under the table of the OC tuning tab a line of label / value pairs shows everything `rigtune show --json` and `rigtune fabric --json` report for the GPU in the table ( the Read GPU one ): temperature and target, fans ( speed, mode, range ), power, limit, default and range, core / core max / mem clocks, load, P-state, limited by, VRAM, PCIe, energy, persistence, compute, the core / mem offsets per P-state, the core / XBAR / memory / sys / video clocks with their offsets, the XBAR ratio ( and factory ), the voltage rails ( when rigtune can read them ) and the measured voltage sensors ( 3090: core / other ). Values are from the last Read current ( they do not refresh by themselves ) and the line changes when another Read GPU is chosen. Nothing shows for the nvidia-smi fallback.
