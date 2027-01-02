@@ -11418,7 +11418,7 @@ function initViewTabs() {
         });
     });
 }
-const TAB_PAGE_TITLES = { settings: "Settings", flightsheets: "Flightsheets", scheduler: "Scheduler", overclocking: "Overclocking", fan: "Fan", watchdog: "Watchdog", profitability: "Profitability" };
+const TAB_PAGE_TITLES = { settings: "Settings", flightsheets: "Flightsheets", scheduler: "Scheduler", overclocking: "Overclocking", fan: "Fan", watchdog: "Watchdog", profitability: "Profitability", wallets: "Wallets" };
 function addTabBackButtons() {
     document.querySelectorAll(".view-tab-panel").forEach((panel) => {
         const t = panel.dataset.tabPanel;

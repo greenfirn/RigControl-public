@@ -1,5 +1,10 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## Tab titles: blank line under them, Wallets title like the others
+
+**What:** the tab page titles ( Settings, Flightsheets, Scheduler, Overclocking, Fan, Watchdog, Profitability ) have a blank line under them ( `.tab-page-title` bottom margin 2px to 1.3em, one line of the 16px title ). The Wallets tab gets the same title ( `wallets` added to `TAB_PAGE_TITLES` ) and its small "Wallets" header text is removed so the name is not shown twice; the status text stays in the row below.
+**Verified:** `node --check app.js`; not viewed in a browser.
+
 ## py-nvtool removed completely ( files, folders, code )
 
 **What:** deleted the `py-nvtool/` folder ( py-nvtool.py, NOTICE.md, the usage text ), `Fan-control/py-nvtool/` ( the live copies are in `Fan-control/rigtune/` ), the NVIDIA py-nvtool example scripts in `Overclocks/` ( 5 `gpu_apply_ocs(py-nvtool)-*`, the two keryx `gpu_apply_ocs-keryx_*` examples that called it, `gpu_reset-Nvidia(py-nvtool).sh` ). Code: `install.sh` no longer installs it; the Windows `update.bat` / `update-files.bat` no longer download it; `kill-miners-fans.bat` / `kill-service.bat` put the fans back with `rigtune.py set fan=0`; the Windows agent no longer checks or updates `py-nvtool.py` ( `windows.tools.update` is `rigtune` or `fan` ); the Windows miner control applies and resets with rigtune only ( nvidia-smi when the reset method says so, or locked clocks only when rigtune is missing ), `PY_NVTOOL_PATH` is gone from the conf; the dashboard function `buildNvtoolLines` is `buildRigtuneLines`; the comments of the two rigtune reset scripts and their `oc_reset.json` copies no longer name it ( still identical ). Docs: the upstream py-nvtool ( Akisoft41 ) links are gone, so no doc links to it any more. Only `IMPORTANT-UPDATES.md` and this changelog still name py-nvtool.
