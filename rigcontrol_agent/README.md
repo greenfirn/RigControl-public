@@ -17,7 +17,7 @@ the agent runs on every worker and sends its stats to the dashboard. the [dashbo
 **before you install**
 
 * [recommended ( pin the network adapter, reserve rental ports, huge pages )](#recommended)
-* [overclocking / extras ( py-nvtool, fan control, overclock scripts )](#overclocking--extras)
+* [overclocking / extras ( rigtune, fan control, overclock scripts )](#overclocking--extras)
 
 **agent install ( step-by-step )**
 
@@ -112,19 +112,17 @@ sudo sed -i '/^[[:space:]]*vm\.nr_hugepages[[:space:]]*=/d' /etc/sysctl.conf /et
 
 ## Overclocking / Extras
 
-optional, for NVIDIA workers. both use [py-nvtool](../py-nvtool/py-nvtool-install-usage.txt) (Akisoft41), a small command line tool for clocks, offsets, power limit and fans. install it on the worker once:
+optional, for NVIDIA workers. both use [rigtune](../tools/rigtune/README.md), a small command line tool for clocks, offsets, power limit, fans, XBAR and the core voltage offset. install it on the worker once ( or tick rigtune in the dashboard's Update Agent dialog ):
 
 ```
-sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool
-sudo py-nvtool
+sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/tools/rigtune/rigtune.py -o /usr/local/bin/rigtune && sudo chmod +x /usr/local/bin/rigtune
+sudo rigtune list
 ```
 
-this is the RigControl copy of py-nvtool ( upstream v0.2.0 with the offsets applied first when the locked clocks are reset, see [NOTICE.md](../py-nvtool/NOTICE.md) ).
+the last line should list the GPUs.
 
-the last line should print the GPU info. if the download is not available, this repo keeps a backup copy, see the [py-nvtool folder](../py-nvtool/py-nvtool-install-usage.txt).
-
-* **fan control** needs py-nvtool: the [fan curve daemon](../Fan-control/README.md) loads it to set the fan speed from the GPU temperature. install py-nvtool first, then follow the Fan-control README. fans can not be controlled while a GPU is passed through to a VM
-* **overclocking scripts** are optional: the scripts in [Overclocks](../Overclocks) use py-nvtool to apply and reset core and memory offsets, locked clocks and power limits per GPU model (`gpu_apply_ocs(py-nvtool)-...` and `gpu_reset-Nvidia(py-nvtool).sh`). pick the one for your card, or copy one and edit the values
+* **fan control** needs rigtune: the [fan curve daemon](../Fan-control/README.md) loads it to set the fan speed from the GPU temperature. install rigtune first, then follow the Fan-control README. fans can not be controlled while a GPU is passed through to a VM
+* **overclocking scripts** are optional: the scripts in [Overclocks](../Overclocks) use rigtune to apply and reset core and memory offsets, locked clocks and power limits per GPU model (`gpu_reset-Nvidia(rigtune-reset).sh` is the reset). pick the one for your card, or copy one and edit the values
 
 ## New or outdated worker: certificates and signed commands
 

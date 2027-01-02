@@ -55,7 +55,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 
 ## Overclock and power limit
 
-oc reset/apply using `nvidia-smi` may not be reliable under all situations, see [py-nvtool-install-usage.txt](../py-nvtool/py-nvtool-install-usage.txt) for nvtool oc control.
+oc reset/apply using `nvidia-smi` may not be reliable under all situations, see the [rigtune README](../tools/rigtune/README.md) for oc control.
 
 **set power limit for rentals**
 

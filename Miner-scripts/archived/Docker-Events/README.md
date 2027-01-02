@@ -38,7 +38,7 @@ keryx-miner notes ( escrow files, updating ): [keryx.md](../../keryx/keryx.md)
    - [docker_events_cpu-service.sh](service-files/docker_events_cpu-service.sh)
    - [docker_events_aux-service.sh](service-files/docker_events_aux-service.sh)
 5. [rig-confs](../../rig-confs/) -- "flightsheets"
-6. [py-nvtool-install-usage.txt](../../../py-nvtool/py-nvtool-install-usage.txt) -- 'overclocks' Reset / Apply
+6. [rigtune](../../../tools/rigtune/README.md) -- 'overclocks' Reset / Apply
 7. [update_miner_versions.sh](../../update_miner_versions.sh) -- see warning in # Important above
 
 ** show last 20 lines of service log... journalctl -u docker_events_gpu.service -n 20 --no-pager **

@@ -2,7 +2,7 @@
 
 # Overclocks
 
-OC scripts for NVIDIA (py-nvtool, needs [py-nvtool](../py-nvtool/py-nvtool-install-usage.txt)) and AMD cards. the dashboard's Overclock module writes `gpu_apply_ocs.sh`, which applies the clocks, offsets and power limit for an algo when the miner starts, and then calls `gpu_apply_fans.sh` ( written by the dashboard's Fan tab ) for the fan setting, see the [Fan-control README](../Fan-control/README.md#fan-settings-per-algo--dashboard-fan-tab-).
+OC scripts for NVIDIA (rigtune, needs [rigtune](../tools/rigtune/README.md)) and AMD cards. the dashboard's Overclock module writes `gpu_apply_ocs.sh`, which applies the clocks, offsets and power limit for an algo when the miner starts, and then calls `gpu_apply_fans.sh` ( written by the dashboard's Fan tab ) for the fan setting, see the [Fan-control README](../Fan-control/README.md#fan-settings-per-algo--dashboard-fan-tab-).
 
 the NVIDIA `gpu_apply_ocs` scripts here are examples from my own rigs, from before the fan settings moved to the Fan tab ( they still contain their own fan stop/curve handling ). the AMD scripts are simple fixed scripts. for your own rigs, generate `gpu_apply_ocs.sh` from the dashboard's Overclock module and use these as a reference for values.
 
@@ -10,13 +10,13 @@ the NVIDIA `gpu_apply_ocs` scripts here are examples from my own rigs, from befo
 
 ![octaspace-stop-script](../images/octaspace-stop-script.png)
 
-[gpu_reset-Nvidia(py-nvtool).sh](gpu_reset-Nvidia(py-nvtool).sh) can be used as the **Stop script** of a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) (mining between rentals), to put the GPUs back to their default clocks and power limit when the job stops. the stop script runs on the host after the job stops, a renter then gets the cards without the mining overclock.
+[gpu_reset-Nvidia(rigtune-reset).sh](gpu_reset-Nvidia(rigtune-reset).sh) can be used as the **Stop script** of a custom [OctaSpace idle job](https://docs.octa.space/idle-jobs) (mining between rentals), to put the GPUs back to their default clocks and power limit when the job stops. the stop script runs on the host after the job stops, a renter then gets the cards without the mining overclock.
 
-1. write the script on the node once (it writes `/usr/local/bin/gpu_reset_poststop.sh`, py-nvtool must be installed):
+1. write the script on the node once (it writes `/usr/local/bin/gpu_reset_poststop.sh`, rigtune must be installed):
 
 ```
-f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Overclocks/gpu_reset-Nvidia(py-nvtool).sh" -o "$f" \
-  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Overclocks/gpu_reset-Nvidia(py-nvtool).sh" {print $1}')  $f" | sha256sum -c - \
+f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Overclocks/gpu_reset-Nvidia(rigtune-reset).sh" -o "$f" \
+  && echo "$(curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/SHA256SUMS | awk '$2=="Overclocks/gpu_reset-Nvidia(rigtune-reset).sh" {print $1}')  $f" | sha256sum -c - \
   && bash "$f"; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
@@ -66,6 +66,6 @@ the script waits up to 10 seconds for the nvidia driver to come back before rese
 
 ## nvidia-smi version
 
-[gpu_reset-Nvidia(nvidia-smi).sh](gpu_reset-Nvidia(nvidia-smi).sh) does the same reset without py-nvtool. `-rgc` resets the locked core clock and `-rmc` resets the locked memory clock, with a 2 second gap between them. that is the full set of clock resets `nvidia-smi` can do.
+[gpu_reset-Nvidia(nvidia-smi).sh](gpu_reset-Nvidia(nvidia-smi).sh) does the same reset without rigtune. `-rgc` resets the locked core clock and `-rmc` resets the locked memory clock, with a 2 second gap between them. that is the full set of clock resets `nvidia-smi` can do.
 
-the offsets are reset too, but only as part of those clock resets. `nvidia-smi` has no option to set or reset core or memory **offsets** on their own (offsets are only set through NVML, which py-nvtool uses, or `nvidia-settings`), so you can't clear an offset without also resetting that clock.
+the offsets are reset too, but only as part of those clock resets. `nvidia-smi` has no option to set or reset core or memory **offsets** on their own (offsets are only set through NVML, which rigtune uses, or `nvidia-settings`), so you can't clear an offset without also resetting that clock.

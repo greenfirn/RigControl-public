@@ -13,7 +13,7 @@
 7950x-1-3090 python3[2701589]: [FAN] GPU 0: 59C -> 81% (2 fan(s))
 ```
 
--- the fan daemon runs on rigtune ( ../tools/rigtune ), the older py-nvtool version is kept in py-nvtool/ as an example --
+-- the fan daemon runs on rigtune ( ../tools/rigtune ) --
 
 # NVML Fan Curve
 
@@ -245,4 +245,4 @@ journalctl -u fan-curve.service -n 20 --no-pager
 
 ## License / attribution
 
-The older py-nvtool version of these scripts ( `py-nvtool/` ) is kept as an example. `py-nvtool` is [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool) (GPL-3.0-or-later), see [NOTICE.md](../py-nvtool/NOTICE.md). `fan_curve.py` and `fan-curve.service` are original to this project.
+`fan_curve.py` and `fan-curve.service` are original to this project.

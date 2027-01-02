@@ -118,7 +118,7 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
 
 ## Fan curve ( `fan-curve.service` )
 
-Needs py-nvtool in `/usr/sbin/py-nvtool` first ( see [Commands](COMMANDS.md#install-py-nvtool--nvidia- ) ). Install with a curve of `temp°C:fan%` points:
+Needs rigtune in `/usr/local/bin/rigtune` first ( see [Commands](COMMANDS.md#install-rigtune--nvidia- ) ). Install with a curve of `temp°C:fan%` points:
 
 ```bash
 f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/rigtune/install_fan-curve.sh" -o "$f" \

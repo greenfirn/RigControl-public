@@ -99,7 +99,7 @@ If a value is wrong or outside a card's range, that card's power limit is left a
 
 ### Stop script
 
-`gpu_reset_poststop.sh` in this package replaces the older py-nvtool version and takes the same arguments:
+`gpu_reset_poststop.sh` in this package takes these arguments:
 
 ```bash
 sudo install -m 755 gpu_reset_poststop.sh /usr/local/bin/

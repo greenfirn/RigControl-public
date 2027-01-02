@@ -36,27 +36,19 @@ f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigContro
   && bash "$f" --clean; rc=$?; rm -f "$f"; (exit $rc)
 ```
 
-## Install py-nvtool ( NVIDIA )
+## Install rigtune ( NVIDIA )
 
-The RigControl copy of [Akisoft41/py-nvtool](https://github.com/Akisoft41/py-nvtool) ( v0.2.0 ). Over ssh or from Send Cmd. It has one change: when a call resets the locked clocks ( `--setcore 0` / `--setmem 0` ) the core and mem offsets are applied first, upstream applies them last. unlocking the mem clock changes the GPU's power profile, and with a very high core offset still on the GPU can need a reset, see [NOTICE.md](py-nvtool/NOTICE.md).
-
-```bash
-sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool && sudo chmod +x /usr/sbin/py-nvtool
-```
-
-the upstream original ( old offset order ): `wget https://github.com/Akisoft41/py-nvtool/releases/download/v0.2.0/py-nvtool.py`
-
-### Update py-nvtool on a worker that has it
-
-Replaces the installed py-nvtool with the repo copy, over ssh or from Send Cmd. downloads to a temp file first, so a failed download keeps the old py-nvtool, then replaces `/usr/sbin/py-nvtool` and restarts `fan-curve.service` only if it is active ( the fan daemon loads py-nvtool only when it starts ). the overclock scripts run py-nvtool fresh each time and need nothing.
+[rigtune](tools/rigtune/README.md) sets clocks, offsets, power limit, fans, XBAR and the core voltage offset. Over ssh or from Send Cmd ( the Update Agent dialog has a rigtune box too ):
 
 ```bash
-sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/py-nvtool/py-nvtool.py -o /usr/sbin/py-nvtool.new && sudo chmod +x /usr/sbin/py-nvtool.new && sudo mv -f /usr/sbin/py-nvtool.new /usr/sbin/py-nvtool && (systemctl is-active --quiet fan-curve.service && sudo systemctl restart fan-curve.service || true)
+sudo curl -fsSL https://raw.githubusercontent.com/greenfirn/RigControl-public/main/tools/rigtune/rigtune.py -o /usr/local/bin/rigtune.new && sudo chmod +x /usr/local/bin/rigtune.new && sudo mv -f /usr/local/bin/rigtune.new /usr/local/bin/rigtune && (systemctl is-active --quiet fan-curve.service && sudo systemctl restart fan-curve.service || true)
 ```
+
+Downloads to a temp file first, so a failed download keeps the old rigtune, and restarts `fan-curve.service` only if it is active ( the fan daemon loads rigtune only when it starts ). Check it: `sudo rigtune list`.
 
 ## Install fan control ( NVIDIA )
 
-Over ssh or from Send Cmd, with the example curve of the Fan-control README ( temp°C:fan% points ). Needs py-nvtool ( above ) in `/usr/sbin/py-nvtool` first.
+Over ssh or from Send Cmd, with the example curve of the Fan-control README ( temp°C:fan% points ). Needs rigtune ( above ) in `/usr/local/bin/rigtune` first.
 
 ```bash
 f=$(mktemp) && curl -fsSL "https://raw.githubusercontent.com/greenfirn/RigControl-public/main/Fan-control/rigtune/install_fan-curve.sh" -o "$f" \

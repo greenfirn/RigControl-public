@@ -17,7 +17,7 @@ and the .venv that run.bat creates ) installs the agent as the service "rigcontr
 login, is started again 5 seconds after the agent exits or crashes, and its output goes to logs\agent.log ( rotated at 5 MB,
 follow it with: powershell Get-Content logs\agent.log -Wait -Tail 50 ). remove-service.bat removes it. kill-service.bat ( administrator ) stops the service and everything it runs: the agent is asked ( stop.request ) to stop the miners gracefully first
 ( Ctrl+C, the GPU reset of the flightsheet ), then anything left is ended: the miners ( every program
-from the agent's miners folder ), the fan curve and any agent in a window, then sets the fans back to automatic with py-nvtool --setfan 0. It also disables the service so it does not start at boot
+from the agent's miners folder ), the fan curve and any agent in a window, then sets the fans back to automatic. It also disables the service so it does not start at boot
 ( to use it again run start-service.bat: it enables the service and starts it ).
 update.bat stops and starts the
 service for you ( run it as administrator ). stop-service.bat only stops the service ( the agent exits, the miners keep running, nothing is disabled ) and
@@ -60,27 +60,23 @@ Not tested on a real rig: the graceful miner stop and the console read from insi
 * stopping a miner is graceful like on Ubuntu: its PID is kept in miner-control\pids\<slot>_miner.pid, Ctrl+C is sent to it, it gets 10 seconds
   to close on its own, then it is killed with its child processes.
 * a flightsheet with reset_oc true resets the NVIDIA GPUs after its miner has stopped ( gpu and aux slots ), in this order: the
-  core and mem clock offsets, then the locked core and mem clocks ( one py-nvtool or rigtune step, in the order core offset, mem offset, unlock mem, unlock core, 1 second between ), the fans are left alone, then the
+  core and mem clock offsets, then the locked core and mem clocks ( one rigtune step, in the order core offset, mem offset, unlock mem, unlock core, 1 second between ), the fans are left alone, then the
   power limit ( the card's default, or mc_reset_power_limit of the flightsheet ). each step is its own
   call with a 15 second limit, a failing step is logged ( [GPU-RESET] WARNING ) and the next one still runs, except the offsets: if they can not be reset the whole reset is aborted with a warning. the offsets need
-  py-nvtool ( or rigtune ): copy py-nvtool.py ( the py-nvtool folder of the repo ) into the agent folder, or set PY_NVTOOL_PATH in
-  rigcontrol_agent.conf. without it only the locked clocks are reset ( nvidia-smi -rgc / -rmc ). the agent must run as administrator
-  for the driver to accept the reset.
-* update.bat downloads py-nvtool.py into the agent folder too ( checked against SHA256SUMS ), so the download below is only needed
-  before the first update.bat run.
-* rigtune ( test option for overclock profiles ): update.bat also downloads rigtune.py ( tools/rigtune ) into the agent folder, checked against
-  SHA256SUMS. a profile with the Tool rigtune ( Overclock editor ) is applied and reset with rigtune.py instead of py-nvtool.py. set RIGTUNE_PATH in
-  rigcontrol_agent.conf for another place. rigtune.py is plain Python and loads nvml.dll like py-nvtool.py.
-* py-nvtool on Windows: py-nvtool.py is plain Python ( standard library only ) and loads nvml.dll from the NVIDIA driver, so the
-  agent's Python runs it as it is. put the RigControl copy in the agent folder, in PowerShell ( run in the agent folder, it checks
-  the sha256 against SHA256SUMS and removes the file when it does not match ):
+  rigtune: rigtune.py in the agent folder ( see below ), or set RIGTUNE_PATH in rigcontrol_agent.conf. without it only the locked clocks
+  are reset ( nvidia-smi -rgc / -rmc ). the agent must run as administrator for the driver to accept the reset.
+* rigtune on Windows: update.bat downloads rigtune.py ( tools/rigtune ) into the agent folder, checked against SHA256SUMS, and the dashboard's
+  Update Agent dialog has a rigtune box for it ( windows.tools.update rigtune ). overclock profiles are applied and reset with it, and the fan curve
+  process loads it for the fan speed. rigtune.py is plain Python ( standard library only ) and loads nvml.dll from the NVIDIA driver, so the
+  agent's Python runs it as it is. XBAR and the core voltage offset work on Linux only. to put it in the agent folder by hand, in PowerShell ( run in
+  the agent folder, it checks the sha256 against SHA256SUMS and removes the file when it does not match ):
 
     $u='https://raw.githubusercontent.com/greenfirn/RigControl-public/main'
-    Invoke-WebRequest "$u/py-nvtool/py-nvtool.py" -OutFile py-nvtool.py
-    $want=((Invoke-WebRequest "$u/SHA256SUMS").Content -split "`n" | Where-Object { $_ -match 'py-nvtool/py-nvtool\.py\s*$' }) -split '\s+' | Select-Object -First 1
-    if ((Get-FileHash py-nvtool.py -Algorithm SHA256).Hash -ieq $want) { 'sha256 ok' } else { Remove-Item py-nvtool.py; 'sha256 MISMATCH, file removed' }
+    Invoke-WebRequest "$u/tools/rigtune/rigtune.py" -OutFile rigtune.py
+    $want=((Invoke-WebRequest "$u/SHA256SUMS").Content -split "`n" | Where-Object { $_ -match 'tools/rigtune/rigtune\.py\s*$' }) -split '\s+' | Select-Object -First 1
+    if ((Get-FileHash rigtune.py -Algorithm SHA256).Hash -ieq $want) { 'sha256 ok' } else { Remove-Item rigtune.py; 'sha256 MISMATCH, file removed' }
 
-  test it ( as administrator ):  python py-nvtool.py -i 0     ( prints the GPU's clocks, offsets, power limit and fans )
-  the agent finds py-nvtool.py in its own folder, or set PY_NVTOOL_PATH in rigcontrol_agent.conf. fan control through NVML
-  needs a driver that allows it on Windows, this has not been tried.
+  test it ( as administrator ):  python rigtune.py list     ( one line per GPU ),  python rigtune.py show -g 0
+  the agent finds rigtune.py in its own folder, or set RIGTUNE_PATH in rigcontrol_agent.conf. fan control through NVML
+  needs a driver that allows it on Windows.
 * not done yet: overclocks, fans and the other miner-control features of the Ubuntu workers.

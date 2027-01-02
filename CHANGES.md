@@ -1,5 +1,16 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## gpu-vram-temps moved to tools/
+
+**What:** `py-nvtool/gpu-vram-temps/` ( `install-gputemps.sh`, `install-gputemps-on-rigs.bat` ) is now `tools/gpu-vram-temps/`; the link in the main README is updated. The files themselves are unchanged and name no repo path.
+**Verified:** searched the repo for other references, none found. **Note:** rerun `tools\make-sha256sums.bat` ( the two SHA256SUMS lines change path ).
+
+## Docs: py-nvtool removed ( rigtune instead )
+
+**What:** py-nvtool is gone from the docs: `COMMANDS.md` ( "Install rigtune" replaces the py-nvtool install / update sections ), `SERVICES.md`, `README.md`, `FEATURES.md`, `Fan-control/README.md`, `Overclocks/README.md` ( the OctaSpace stop script is now `gpu_reset-Nvidia(rigtune-reset).sh` ), `rigcontrol_agent/README.md`, `rigcontrol_agent/windows/README-windows-services.txt` ( Windows rigtune.py section ), `Miner-scripts/README.md`, the archived Docker-Events README and the rigtune README. Only `IMPORTANT-UPDATES.md` ( the update note ) and this changelog ( history ) still name it, and the `py-nvtool/` and `Fan-control/py-nvtool/` example folders are untouched.
+**Not changed ( code, not docs ):** `README.md` still links `gpu-vram-temps`, which lives in the `py-nvtool/` folder; the Windows `update.bat` / `update-files.bat` still download `py-nvtool.py`, `kill-miners-fans.bat` and the Windows miner control still call it, the `PY_NVTOOL_PATH` conf comment stays, and the workers still understand an old py-nvtool profile script. Say if those should go too.
+**Verified:** searched the .md / .txt files for the name; the texts were not run.
+
 ## Windows agent: Update Agent "Fan-curve" box updates the fan curve
 
 **What:** the Fan-curve box of the Update Agent dialog now also works on Windows workers: it sends `windows.tools.update fan`, the agent downloads `fan/rigcontrol_fan_curve_win.py` and `fan/rigcontrol_fan_control_win.py` ( GitHub, or the dashboard server mirror, which now also rewrites this command ) into its folder, checks both against `SHA256SUMS` first ( nothing is written unless both match ) and restarts the fan curve if it is running, so the new rigtune based daemon is used at once. The fan control module is loaded by the agent process, so that file is used after the next agent restart. The full `windows.agent.update` already replaced these files too. Tooltips updated.
