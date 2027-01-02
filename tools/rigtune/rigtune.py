@@ -64,7 +64,7 @@ import subprocess
 import sys
 import time
 
-__version__ = "1.24"
+__version__ = "1.28"
 
 # ---------------------------------------------------------------- driver layer
 
@@ -856,6 +856,7 @@ RELATIONS_INFO, RELATIONS_CONTROL = (0x20809081, 0x1518), (0x20809083, 0x0C18)
 TOPOLOGY_INFO, TOPOLOGY_STATUS = (0x2080907D, 0x5F14), (0x2080907E, 0x002C)
 RAILS_INFO, RAILS_STATUS = (0x2080B201, 0x098C), (0x2080B202, 0x0D20)
 RAILS_CONTROL = (0x2080B213, 0x040C)
+SENSORS_INFO, SENSORS_STATUS = (0x208090A0, 0x06A8), (0x208090A1, 0x040C)
 MEASURE_CLOCK = 0x20809006
 SET_DOMAINS, SET_RELATIONS = 0x2080D01C, 0x2080D084
 
@@ -1056,8 +1057,8 @@ def read_rails(session, raw):
         for key, call in (("rails_status", RAILS_STATUS), ("rails_control", RAILS_CONTROL)):
             try:
                 raw[key] = session.read(call, head)     # not decoded, only kept for --raw
-            except (DriverError, LayoutError, OSError):
-                pass
+            except (DriverError, LayoutError, OSError) as error:
+                raw.setdefault("refused", {})[key] = str(error)
         raise LayoutError(f"this card has {count} voltage rail{'s' if count > 1 else ''}, in a "
                           "layout rigtune cannot read (only RTX 50 is known)")
     head = struct.pack("<II", mask, mask)
@@ -1080,10 +1081,31 @@ def read_rails(session, raw):
     return rails
 
 
+def read_sensors(session, raw):
+    """On-chip voltage sensors, in mV. Those tied to one core cluster are core voltage."""
+    info = raw["sensors_info"] = session.read(SENSORS_INFO)
+    mask = u32(info, 4)
+    status = raw["sensors_status"] = session.read(SENSORS_STATUS, struct.pack("<II", 0, mask))
+    groups = {"core": [], "other": []}
+    for i in entries(mask):
+        about, base = 0x28 + i * 0x34, 0x0C + i * 0x20
+        if about + 0x34 > len(info) or base + 0x20 > len(status) or status[base:base + 2] != b"\3\3":
+            raise LayoutError("voltage sensors are in an unknown layout")
+        value = u32(status, base + 8) / 1000
+        if not 300 <= value <= 1600:
+            raise LayoutError(f"voltage sensor {i} reports an implausible {value:g} mV")
+        cluster = u32(info, about + 8)
+        single = 0 < cluster <= 0xFFFF and not cluster & (cluster - 1)
+        groups["core" if single else "other"].append(round(value))
+    if not any(groups.values()):
+        raise LayoutError("no voltage sensors listed")
+    return groups
+
+
 def fabric_report(gpu, driver_version):
     report = {"index": gpu.index, "bus": gpu.bus, "name": gpu.name, "driver": driver_version,
               "domains": None, "xbar_ratio": None, "rails_mv": None, "problems": [],
-              "note": branch_note(driver_version)}
+              "sensors_mv": None, "sensors_error": None, "note": branch_note(driver_version)}
     raw = {}
     if not branch_ok(driver_version):
         report["problems"].append(f"driver {driver_version} is older than {OLDEST_BRANCH}")
@@ -1096,8 +1118,20 @@ def fabric_report(gpu, driver_version):
                     report[key] = reader()
                 except (DriverError, LayoutError, OSError) as error:
                     report["problems"].append(f"{key}: {error}")
+            try:
+                report["sensors_mv"] = read_sensors(session, raw)
+            except (DriverError, LayoutError, OSError) as error:
+                report["sensors_error"] = str(error)
     except (DriverError, LayoutError, OSError, ImportError) as error:
         report["problems"].append(f"session: {error}")
+    # The private block stays at 0 for offsets set the normal way, so ask NVML for those.
+    for name, domain in (("core", GRAPHICS), ("memory", MEMORY)):
+        if name in (report["domains"] or {}):
+            try:
+                values = [entry[0] for entry in gpu.offsets(domain).values()]
+                report["domains"][name]["nvml_offset_mhz"] = max(values, key=abs, default=None)
+            except DriverError:
+                report["domains"][name]["nvml_offset_mhz"] = None
     return report, raw
 
 
@@ -1210,6 +1244,12 @@ class PrivateControl:
         rails = {} if self.ratio_only else read_rails(self.session, {})
         watts = maybe(gpu.get, "PowerUsage")
         core, fabric = (rails.get(name, {}).get("target") for name in RAIL_NAMES)
+        if self.ratio_only:                     # no rail targets here, so show measured volts
+            try:
+                sensors = read_sensors(self.session, {})
+                core, fabric = (max(sensors[group], default=None) for group in ("core", "other"))
+            except (LayoutError, DriverError, OSError):
+                pass
         return (f"core {self.session.measure(0x1):>5}  xbar {self.session.measure(0x2):>5} MHz  "
                 f"NVVDD {cell(core and round(core))}  MSVDD {cell(fabric and round(fabric))} mV  "
                 f"{cell(watts and round(watts / 1000, 1))} W")
@@ -1380,9 +1420,7 @@ def reset_xbar(gpu, version, dry_run):
                 if now == factory:
                     continue
                 change = f"xbar {kind} {control.show(kind, now)} -> {control.show(kind, factory)}"
-                if control.ratio_only:      # not proven on a real card, so never done unasked
-                    print(f"  NOTE       {change} is needed: run 'rigtune xbar -g {gpu.index} reset'")
-                elif dry_run:
+                if dry_run:
                     print(f"  would set  {change}")
                 else:
                     control.put(kind, factory)
@@ -1510,7 +1548,9 @@ def cmd_fabric(gpus, args):
     version = gpus[0].driver.text("SystemGetDriverVersion")
     results = [fabric_report(gpu, version) for gpu in gpus]
     if args.raw:
-        dump = [dict(report, raw={k: v.hex() for k, v in raw.items()}) for report, raw in results]
+        dump = [dict(report, refused=raw.get("refused", {}),
+                     raw={k: v.hex() for k, v in raw.items() if k != "refused"})
+                for report, raw in results]
         with open(args.raw, "w", encoding="utf-8") as stream:
             json.dump(dump, stream, indent=1)
     if args.json:
@@ -1520,12 +1560,17 @@ def cmd_fabric(gpus, args):
         print(f"GPU {report['index']}  {report['name']}  driver {report['driver']}")
         for name, d in (report["domains"] or {}).items():
             line = f"  {name:<8} {d['mhz']:>6} MHz measured"
-            if "offset_mhz" in d:
+            if "nvml_offset_mhz" in d:
+                shown = d["nvml_offset_mhz"]
+                line += f"   offset {'unknown' if shown is None else f'{shown:+g} MHz'}"
+                if d.get("offset_mhz"):
+                    line += f"   plus private offset {d['offset_mhz']:+g} MHz"
+            elif "offset_mhz" in d:
                 low, high = d["offset_range_mhz"]
                 line += f"   offset {d['offset_mhz']:+g} MHz (allowed {low}..{high})"
-                if "voltage_offset_mv" in d:
-                    volts = "/".join(f"{v:+g}" for v in d["voltage_offset_mv"])
-                    line += f"   rail offsets {volts} mV"
+            if "voltage_offset_mv" in d:
+                volts = "/".join(f"{v:+g}" for v in d["voltage_offset_mv"])
+                line += f"   rail offsets {volts} mV"
             print(line)
         if report["xbar_ratio"]:
             print("  xbar/core ratio setting {now} (factory {factory})".format(**report["xbar_ratio"]))
@@ -1534,6 +1579,11 @@ def cmd_fabric(gpus, args):
             note = "   <- below its listed floor" if gap < -1 else "   <- at its floor" if gap <= 1 else ""
             print(f"  {name:<13} target {v['target']:g} mV   floor {v['floor']:g} "
                   f"({v['floor_offset']:+g})   ceiling {v['ceiling']:g}{note}")
+        for group, values in (report["sensors_mv"] or {}).items():
+            if values:
+                print(f"  {group + ' sensors':<13} {'/'.join(map(str, values))} mV")
+        if report["sensors_error"]:
+            print(f"  note: voltage sensors: {report['sensors_error']}")
         if report["note"]:
             print(f"  note: {report['note']}")
         for problem in report["problems"]:

@@ -1,6 +1,6 @@
 # rigtune
 
-View and tune NVIDIA GPUs from the command line. Version 1.24.
+View and tune NVIDIA GPUs from the command line. Version 1.28.
 
 rigtune is one Python file with nothing else to install. It controls core and memory clocks, offsets, power limit and fans, and it can read the XBAR (fabric) clock and both voltage rails on RTX 50 cards. Lowering the XBAR clock and the core voltage are included as experiments.
 
@@ -258,7 +258,9 @@ Don't run it alongside another fan-control service. If fans are ever left fixed,
   MSVDD fabric  target 800 mV   floor 800 (+0)   ceiling 955   <- at its floor
 ```
 
+- **offset** on the core and memory lines is the normal offset, the one miners and `rigtune set` use. Before 1.26 those two lines wrongly showed +0.
 - **NVVDD** is the core voltage. **MSVDD** is the fabric voltage, which feeds XBAR.
+- **core sensors** and **other sensors** are voltages measured on the chip. The layout comes from an RTX 5090 and also gave sensible readings on an RTX 3090. "Other" is probably the fabric voltage.
 - **target** is the voltage the driver is asking for. It is not a sensor reading.
 - **floor** and **ceiling** are the card's limits. They differ from chip to chip.
 - **Run it while mining.** An idle card shows low clocks and floor voltages whatever is set.
@@ -297,11 +299,12 @@ At 2960 MHz core, 0.60 is about 1780 MHz. A ratio above about 0.78 did nothing u
 
 ### XBAR on an RTX 3090
 
-The 3090 has separate core and fabric voltage rails like a 5070 Ti, and the same kind of ratio. Its factory ratio is 0.95. **rigtune has not written to a real 3090 yet**, only replayed settings recorded from one on driver 595.112.07.
+The 3090 has separate core and fabric voltage rails like a 5070 Ti, and the same kind of ratio. Its factory ratio is 0.95. Tested on one real 3090 (driver 595.112.07, core 1650 MHz): 0.60 took XBAR from 1561 to 990 MHz and power from about 191.4 to 188.5 W with hashrate unchanged at 137.4 TH/s, and the undo worked.
 
 - `ratio=` works. `offset=` and the `voltage` command don't: that part of the driver data is laid out differently.
-- rigtune can't read the 3090's voltages, so NVVDD and MSVDD show `-`. Judge it by the XBAR clock, watts and hashrate.
-- `rigtune reset` tells you if the ratio is not at factory but doesn't change it. Use `rigtune xbar -g N reset`.
+- The driver doesn't give the 3090's voltage targets and limits, so the `!` line about voltage rails is normal. `fabric` shows measured voltages instead, and `xbar` shows the highest core sensor as NVVDD and the other sensor as MSVDD.
+- On that card at 1650 MHz/+250, the core measured 756-762 mV and the other sensor 850 mV. Both rails list 750 mV, which is probably their minimum.
+- `rigtune reset` puts the ratio back to factory, the same as on a 5070 Ti.
 
 ## Core voltage offset (experimental)
 

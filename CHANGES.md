@@ -1,10 +1,16 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
-## rigtune 1.24: XBAR ratio on an RTX 3090 ( tooltips, reset comments )
+## OC tuning: all readings on a line under the editable boxes
 
-**What:** `tools/rigtune` is 1.24: the XBAR `ratio=` works on an RTX 3090 ( not the MHz offset, not voltage; not yet written to a real card ). The XBAR / Voltage tooltips of the OC tuning tab and the Overclock profile editor say so, and the comment of the XBAR line in `gpu_reset-Nvidia(rigtune).sh` and `oc_reset.json` ( kept identical ) now reads "RTX 50, and the ratio of an RTX 3090". No code changes: the XBAR column already takes a ratio, and the reset script already calls `rigtune xbar -g N reset`.
+**What:** under the table of the OC tuning tab a line of label / value pairs shows everything `rigtune show --json` and `rigtune fabric --json` report for the GPU in the table ( the Read GPU one ): temperature and target, fans ( speed, mode, range ), power, limit, default and range, core / core max / mem clocks, load, P-state, limited by, VRAM, PCIe, energy, persistence, compute, the core / mem offsets per P-state, the core / XBAR / memory / sys / video clocks with their offsets, the XBAR ratio ( and factory ), the voltage rails ( when rigtune can read them ) and the measured voltage sensors ( 3090: core / other ). Values are from the last Read current ( they do not refresh by themselves ) and the line changes when another Read GPU is chosen. Nothing shows for the nvidia-smi fallback.
+**Verified:** `node --check`; the function against a `show` / `fabric` sample built from the 3090 output in this chat ( node ). Not run: a browser, the real JSON from a worker ( the `show --json` key shapes were taken from the rigtune source ).
+**Note:** reload with Ctrl+F5.
+
+## rigtune 1.28: XBAR ratio on an RTX 3090 ( tooltips, reset comments )
+
+**What:** `tools/rigtune` is 1.28: the XBAR `ratio=` works on an RTX 3090 ( tested by the rigtune author on one real 3090: 0.60 took XBAR from 1561 to 990 MHz, hashrate unchanged; not the MHz offset, not the voltage offset ). `fabric` / `xbar` now show the 3090's measured voltages ( NVVDD / MSVDD ), the dashboard does not read them. The XBAR / Voltage tooltips of the OC tuning tab and the Overclock profile editor say so, and the comment of the XBAR line in `gpu_reset-Nvidia(rigtune).sh` and `oc_reset.json` ( kept identical ) now reads "RTX 50, and the ratio of an RTX 3090". No code changes: the XBAR column already takes a ratio, and the reset script already calls `rigtune xbar -g N reset`.
 **Verified:** `node --check`; the `oc_reset.json` rigtune script equals the `Overclocks/` file. Not run: a browser, a real 3090.
-**Note:** workers need rigtune 1.24 ( the rigtune box of the Update Agent dialog ); `oc_reset.json` on the server only changes a comment, replacing it is optional. Rerun `tools\make-sha256sums.bat`.
+**Note:** workers need rigtune 1.28 ( the rigtune box of the Update Agent dialog ); `oc_reset.json` on the server only changes a comment, replacing it is optional. Rerun `tools\make-sha256sums.bat`.
 
 ## Page titles under "← Overview"
 

@@ -8430,6 +8430,7 @@ function wdOcTuneBuild() {
                     ${td("lockCore", "blank = unchanged")}${td("coreOffset", "blank = unchanged")}${td("lockMem", "blank = unchanged")}${td("memOffset", "blank = unchanged")}${td("power", "blank = unchanged")}${td("xbar", "blank = unchanged")}${td("voltage", "blank = unchanged")}
                 </tr></tbody>
             </table>
+            <div class="wd-octune-readings" id="wd-octune-readings" title="Everything rigtune reports for the GPU shown in the table, as it was when Read current was last pressed"></div>
             <div class="wd-toolbar wd-octune-btns">
                 <button type="button" class="cmd-btn send-it" id="wd-octune-apply" title="Set these values now. Blank boxes are left alone">Apply now</button>
                 <button type="button" class="cmd-btn" id="wd-octune-test" title="Set these values, then put the remembered settings back after the seconds on the right. Runs on the worker, so it also goes back if the dashboard closes">Test for</button>
@@ -8581,6 +8582,60 @@ function wdOcTuneWhat() {
     const t = wdOcTuneTargets();
     return t.length && t.length === wdOcTuneGpus().length ? "all GPUs" : `GPU ${t.map((g) => g.index).join(",")}`;
 }
+function wdOcTuneReadings(g) {
+    // every reading rigtune gives for the GPU in the table ( rigtune show + fabric ), one line of label / value pairs under the editable boxes
+    const box = wdOcTuneEl("wd-octune-readings");
+    if (!box) return;
+    const items = [];
+    const add = (label, value) => { if (value !== null && value !== undefined && value !== "") items.push([label, String(value)]); };
+    const num = (v, d) => (typeof v === "number" && Number.isFinite(v) ? (Number.isInteger(v) ? String(v) : v.toFixed(d === undefined ? 1 : d)) : null);
+    const list = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === "number" ? num(x) : String(x))).join(", ") : null);
+    const s = g && g._show;
+    if (s) {
+        add("Temp", num(s.temp_c) !== null ? `${num(s.temp_c)} C` : null);
+        add("Temp target", num(s.temp_target_c) !== null ? `${num(s.temp_target_c)} C` : null);
+        add("Fan", list(s.fan_pct) ? `${list(s.fan_pct)} %` : null);
+        add("Fan mode", list(s.fan_mode));
+        add("Fan range", list(s.fan_range_pct) ? `${list(s.fan_range_pct)} %` : null);
+        add("Power", num(s.power_w) !== null ? `${num(s.power_w)} W` : null);
+        add("Power limit", num(s.power_limit_w) !== null ? `${num(s.power_limit_w)} W` : null);
+        add("Power default", num(s.power_default_w) !== null ? `${num(s.power_default_w)} W` : null);
+        add("Power range", list(s.power_range_w) ? `${list(s.power_range_w)} W` : null);
+        add("Core", num(s.core_mhz) !== null ? `${num(s.core_mhz)} MHz` : null);
+        add("Core max", num(s.core_max_mhz) !== null ? `${num(s.core_max_mhz)} MHz` : null);
+        add("Mem", num(s.mem_mhz) !== null ? `${num(s.mem_mhz)} MHz` : null);
+        add("Load", num(s.load_pct) !== null ? `${num(s.load_pct)} %` : null);
+        add("P-state", s.pstate !== undefined && s.pstate !== null ? `P${s.pstate}` : null);
+        add("Limited by", s.limited_by !== undefined && s.limited_by !== null ? (Array.isArray(s.limited_by) ? list(s.limited_by) : s.limited_by) : null);
+        add("VRAM", s.vram_mib && typeof s.vram_mib === "object" ? `${s.vram_mib.used} / ${s.vram_mib.total} MiB` : null);
+        add("PCIe", s.pcie && typeof s.pcie === "object" ? `gen ${s.pcie.gen ?? "?"} x${s.pcie.width ?? "?"}` : null);
+        add("Energy", num(s.energy_kwh_since_driver_load, 2) !== null ? `${num(s.energy_kwh_since_driver_load, 2)} kWh since driver load` : null);
+        add("Persistence", s.persistence);
+        add("Compute", s.compute);
+        ["core_offsets", "mem_offsets"].forEach((k) => {
+            const o = s[k];
+            if (o && typeof o === "object" && !Array.isArray(o)) {
+                add(k === "core_offsets" ? "Core offsets" : "Mem offsets", Object.entries(o).map(([ps, v]) => (v && typeof v === "object" && v.now !== undefined ? `${ps} ${v.now >= 0 ? "+" : ""}${v.now}` : `${ps} ${v}`)).join("  "));
+            }
+        });
+    }
+    const f = g && g._fab;
+    if (f) {
+        Object.entries(f.domains || {}).forEach(([name, d]) => {
+            if (!d || typeof d !== "object") return;
+            const off = d.nvml_offset_mhz !== undefined && d.nvml_offset_mhz !== null ? d.nvml_offset_mhz : d.offset_mhz;
+            add(name === "xbar" ? "XBAR" : name.charAt(0).toUpperCase() + name.slice(1) + " clock", `${num(d.mhz, 0)} MHz${off !== undefined && off !== null ? ` ( offset ${off >= 0 ? "+" : ""}${num(off, 0)} )` : ""}`);
+        });
+        if (f.xbar_ratio && f.xbar_ratio.now !== undefined) add("XBAR ratio", `${f.xbar_ratio.now} ( factory ${f.xbar_ratio.factory} )`);
+        Object.entries(f.rails_mv || {}).forEach(([name, v]) => {
+            if (v && typeof v === "object") add(name, `target ${num(v.target)} mV, floor ${num(v.floor)} ( ${v.floor_offset >= 0 ? "+" : ""}${num(v.floor_offset)} ), ceiling ${num(v.ceiling)} mV`);
+        });
+        Object.entries(f.sensors_mv || {}).forEach(([group, vals]) => {
+            if (Array.isArray(vals) && vals.length) add(`${group} voltage sensors`, `${vals.join(" / ")} mV`);
+        });
+    }
+    box.innerHTML = items.map(([l, v]) => `<span class="wd-octune-reading"><span class="wd-octune-reading-label">${escapeHtml(l)}</span> ${escapeHtml(v)}</span>`).join("");
+}
 function wdOcTuneFill() {
     const set = (f, v) => { const el = document.querySelector(`[data-octune="${f}"]`); if (el) el.value = v === null || v === undefined ? "" : String(v); };
     const g = wdOcTuneGpus().find((x) => x.index === wdOcTune.focus) || wdOcTuneGpus()[0];
@@ -8593,6 +8648,7 @@ function wdOcTuneFill() {
     const cardCustom = g && g.xbar !== null && g.xbar !== undefined && g.xbarFactory !== null && g.xbarFactory !== undefined && Math.abs(g.xbar - g.xbarFactory) > 1e-6;
     set("xbar", !rt || !g ? "" : (cardCustom ? g.xbar : (g.xbarArg !== null && g.xbarArg !== undefined ? g.xbarArg : (g.xbar !== null && g.xbar !== undefined ? 0 : ""))));
     set("voltage", rt && g ? g.voltage : "");
+    wdOcTuneReadings(g);
     const b = wdOcTune.base[wdOcTune.rig];
     wdOcTuneStatus(b && !b.gpus.length ? `No GPUs found on ${wdOcTune.rig}` : "");
     const info = wdOcTuneEl("wd-octune-info");
@@ -8790,6 +8846,7 @@ function wdOcTuneHandleRead(r) {
                 power: s.power_limit_w ?? null, powerDefault: s.power_default_w ?? null,
                 xbar: xr && xr.now !== undefined ? Number(xr.now) : null, xbarFactory: xr && xr.factory !== undefined ? Number(xr.factory) : null,
                 fanMode: Array.isArray(s.fan_mode) ? s.fan_mode[0] : null, fanPct: Array.isArray(s.fan_pct) ? s.fan_pct[0] : null,
+                _show: s, _fab: f || null,
             };
         });
     } else if (raw.includes("##SMI")) {
