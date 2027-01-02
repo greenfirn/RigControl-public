@@ -13,7 +13,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## Overclocking page: backup-option note removed
 
-**What:** removed the line "* Best to use the miner's own overclocking commands when available, This is meant to be a backup option." from the Profiles tab of the Overclocking page ( `static/index.html` ). The "Overclocks are only used when the flightsheet has APPLY_OC enabled" line stays, and a new line follows it: "- rigtune: any clock setting, the other clock settings go back to default. Those are core, core-offset, mem, mem-offset, xbar and voltage." ( reworded after the rigtune `set` reset change ).
+**What:** removed the line "* Best to use the miner's own overclocking commands when available, This is meant to be a backup option." from the Profiles tab of the Overclocking page ( `static/index.html` ). The "Overclocks are only used when the flightsheet has APPLY_OC enabled" line stays, and a new line follows it: "- rigtune: any clock setting, the other clock settings go back to default. Those are core, core-offset, mem, mem-offset, xbar and voltage." ( reworded after the rigtune `set` reset change ), followed by "... power and fan can be set without losing the other settings".
 **Verified:** text searched for, no other copy in the repo; not viewed in a browser.
 
 ## rigtune 1.29: `set` takes `xbar=` and `voltage=` ( one call sets everything in order )
