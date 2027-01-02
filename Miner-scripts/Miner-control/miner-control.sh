@@ -637,7 +637,7 @@ stop_miner_plain() {
     kill_by_pid_plain
     if [[ "${RESET_OC,,}" == "true" ]]; then
         echo "$(date): Resetting GPU clocks and power limits..."
-        /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)"
+        /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || echo "$(date): WARNING: GPU reset failed ( exit $? ) - carrying on"
     fi
     echo "$(date): Verifying cleanup..."
     if ps -p "$miner_pid" > /dev/null 2>&1; then
@@ -821,7 +821,7 @@ stop_miner_screen() {
     fi
     if [[ "${RESET_OC,,}" == "true" ]]; then
         echo "$(date): Resetting GPU clocks and power limits..."
-        /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)"
+        /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || echo "$(date): WARNING: GPU reset failed ( exit $? ) - carrying on"
     fi
     echo "$(date): Verifying cleanup..."
     if screen -list | grep -q "$SERVICE_TYPE"; then
@@ -949,7 +949,7 @@ stop_miner() {
         if [[ "${RESET_OC_ON_IDLE,,}" == "true" && "${RESET_OC,,}" != "true" ]]; then
             if _call_ok oc_stop_calls "$OC_STOP_CALL_LIMIT"; then
                 echo "$(date): RESET_OC_ON_IDLE - resetting GPU clocks and power limits..."
-                /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
+                /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || echo "$(date): WARNING: GPU reset failed - carrying on"
             else
                 echo "$(date): OC stop call limit ( $OC_STOP_CALL_LIMIT ) reached - no OC reset"
             fi
@@ -958,7 +958,7 @@ stop_miner() {
         if [[ "${RESET_OC,,}" == "true" || "${RESET_OC_ON_IDLE,,}" == "true" ]]; then
             if _call_ok oc_stop_calls "$OC_STOP_CALL_LIMIT"; then
                 echo "$(date): MINER_START_STOP=false - no miner stop, resetting GPU clocks and power limits..."
-                /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || true
+                /usr/local/bin/gpu_reset_poststop.sh "$(_reset_pl)" || echo "$(date): WARNING: GPU reset failed - carrying on"
             else
                 echo "$(date): OC stop call limit ( $OC_STOP_CALL_LIMIT ) reached - no OC reset"
             fi

@@ -1,5 +1,11 @@
 Change log with the reasoning behind each change. Code comments stay minimal (just what's needed to follow the logic in place) - the "why" lives here instead, so it doesn't rot inline and doesn't bloat the scripts.
 
+## miner-control: a failed GPU reset no longer stops it
+
+**What:** `miner-control.sh` runs with `set -e`, so when `/usr/local/bin/gpu_reset_poststop.sh` returned non zero in the two places it was called without a guard ( the miner stop paths with `RESET_OC` on ), miner-control exited / failed its stop. Those calls now log `WARNING: GPU reset failed ( exit N ) - carrying on` and continue; the two `RESET_OC_ON_IDLE` calls already carried on and now log the same warning.
+**Verified:** `bash -n miner-control.sh`. Not run: on a worker with a failing reset script.
+**Note:** reaches workers with the next miner-control update ( Update Workers ). `SHA256SUMS` needs regenerating ( `tools\make-sha256sums.bat` ).
+
 ## OC Reset page: list width and the script box fills the width
 
 **What:** the GPU reset list is 260 px wide instead of stretching over the page, and the Raw Content script box fills the full width ( it was a narrow column ).
@@ -23,6 +29,7 @@ Change log with the reasoning behind each change. Code comments stay minimal (ju
 
 ## OC Reset methods in static/config/oc_reset.json
 
+**Button:** the Reset tab's "Send it !" button is now "Apply". The info line above it reads "Writes /usr/local/bin/gpu_reset_poststop.sh on the workers: ( run by miner-control when the flightsheet has RESET_OC on )".
 **Order:** rigtune is the first method ( the default selection ), then py-nvtool, nvidia-smi, AMD. An `oc_reset.json` already on the server keeps the old order until it is replaced ( Update Server > replace json(s) ).
 **What:** the GPU reset methods of the OC Reset tab are no longer embedded in `app.js`. They are in `static/config/oc_reset.json`, loaded with the other config files: one entry per method in the order of the list ( `label`, `script` = the lines of the script, `file` = the `Overclocks/` example it was made from ). Add your own methods there and reload the page. Made from the four `gpu_reset-*.sh` files ( the script lines equal the files, checked in node ).
 **Infra ( like `oc_args.json` ):** own volume line in `docker-compose.yml`, a kept config json in `install.sh` ( kept on update, new entries added with `--all`, `--jsons oc_reset.json` and the Update Server "replace json(s)" list replace it ), `scripts/compare-server-files.sh`, `step-by-step.md`. There is no editor for it in Settings yet ( edit the file ).
