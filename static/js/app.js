@@ -14801,6 +14801,8 @@ const UPDATE_AGENT_EXTRAS = [
     ["update-agent-x-rigtune", "rigtune", () => updateAgentRawCmd("tools/rigtune/rigtune.py", 'sudo install -m 755 "$f" /usr/local/bin/rigtune && sudo chmod 755 /usr/local/bin/rigtune')],
     ["update-agent-x-pynvtool", "py-nvtool", () => updateAgentRawCmd("py-nvtool/py-nvtool.py", 'sudo install -m 755 "$f" /usr/sbin/py-nvtool.new && sudo mv -f /usr/sbin/py-nvtool.new /usr/sbin/py-nvtool && { systemctl is-active --quiet fan-curve.service && sudo systemctl restart fan-curve.service || true; }')],
 ];
+// rigtune and py-nvtool are also updated on Windows workers ( windows.tools.update <tool>: one file into the agent folder, checked against SHA256SUMS, nothing restarted )
+const UPDATE_AGENT_WIN_TOOLS = { "update-agent-x-rigtune": "rigtune", "update-agent-x-pynvtool": "py-nvtool" };
 function updateAgentExtrasChosen() {
     return UPDATE_AGENT_EXTRAS.filter(([id]) => document.getElementById(id)?.checked);
 }
@@ -14813,9 +14815,11 @@ async function updateAgentExtraRefresh() {
 }
 function updateAgentButtonsRefresh() {
     const groups = groupSelectedByAgentKind();
-    const extra = updateAgentExtrasChosen().length > 0;
+    const chosen = updateAgentExtrasChosen();
+    const extra = chosen.length > 0;
+    const winTool = chosen.some(([id]) => UPDATE_AGENT_WIN_TOOLS[id]) && groups.windows.length > 0;
     const autoBtn = document.getElementById("btn-update-agent-auto");
-    if (autoBtn) autoBtn.disabled = UPDATE_AGENT_KINDS.every(([k]) => !groups[k].length) && !(extra && groups.full.length);
+    if (autoBtn) autoBtn.disabled = UPDATE_AGENT_KINDS.every(([k]) => !groups[k].length) && !(extra && groups.full.length) && !winTool;
 }
 function openUpdateAgentModal() {
     const n = selectedRigs.size;
@@ -14855,8 +14859,9 @@ async function runUpdateAgentDetected(all) {
     const groups = all ? groupByAgentKind(Object.keys(rigsState || {})) : groupSelectedByAgentKind();
     const extras = updateAgentExtrasChosen();
     const todo = extras.length ? [] : UPDATE_AGENT_KINDS.filter(([k]) => groups[k].length);   // any box ticked: only the ticked options, the agent is not updated
-    if (extras.length && !groups.full.length) {
-        alert("The extra updates ( miner scripts, Miner-control, watchdog ) need a full Linux agent worker: none of the chosen workers reported one.");
+    const winExtras = extras.filter(([id]) => UPDATE_AGENT_WIN_TOOLS[id]);
+    if (extras.length && !groups.full.length && !(winExtras.length && groups.windows.length)) {
+        alert("The extra updates ( miner scripts, Miner-control, watchdog ) need a full Linux agent worker ( rigtune and py-nvtool also a Windows one ): none of the chosen workers reported one.");
         return;
     }
     if (!todo.length && !extras.length) {
@@ -14875,6 +14880,7 @@ async function runUpdateAgentDetected(all) {
         const list = (names) => names.length > 10 ? `${names.slice(0, 10).join(", ")}, +${names.length - 10} more` : names.join(", ");
         const lines = todo.map(([k, label]) => `${label} ( ${groups[k].length} ): ${list(groups[k])}`);
         if (extras.length) lines.push(`${extras.map((x) => x[1]).join(", ")} on the full Linux agent workers ( ${groups.full.length} ), the agent is not updated`);
+        if (winExtras.length && groups.windows.length) lines.push(`${winExtras.map((x) => x[1]).join(", ")} on the Windows workers ( ${groups.windows.length} )`);
         if (groups.unknown.length) lines.push(`Skipped ( offline, no data ): ${list(groups.unknown)}`);
         closeUpdateAgentModal();
         if (!window.confirm(`${extras.length ? extras.map((x) => x[1]).join(", ") : "Update the agent"} on ALL workers ( selected or not )?\n\n${lines.join("\n")}\n\n${extras.length ? "The miner services are not restarted." : "The agents keep your settings and restart when the update is done."}`)) {
@@ -14897,10 +14903,17 @@ async function runUpdateAgentDetected(all) {
         }
     };
     // one after the other: the workers refuse a command that is older than the last one they ran ( commands sent at the same moment can arrive in any order )
-    for (const [, label, build] of extras) {
-        cmdModalRigOverride = groups.full;
-        setActionOutputLabel(`Updating ${label} on {n}`);
-        await sendDirect(mark + build(), { started: true, terse: true, failedOnly: true, note: `${label} is updated on the worker` });
+    for (const [id, label, build] of extras) {
+        if (groups.full.length) {
+            cmdModalRigOverride = groups.full;
+            setActionOutputLabel(`Updating ${label} on {n}`);
+            await sendDirect(mark + build(), { started: true, terse: true, failedOnly: true, note: `${label} is updated on the worker` });
+        }
+        if (UPDATE_AGENT_WIN_TOOLS[id] && groups.windows.length) {
+            cmdModalRigOverride = groups.windows;
+            setActionOutputLabel(`Updating ${label} on {n} ( Windows )`);
+            await sendDirect(mark + `windows.tools.update ${UPDATE_AGENT_WIN_TOOLS[id]}`, { started: true, terse: true, failedOnly: true, note: `${label} is updated in the agent folder, nothing is restarted` });
+        }
     }
     for (const [k, , key, label] of todo) {
         cmdModalRigOverride = groups[k];

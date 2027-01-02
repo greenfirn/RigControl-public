@@ -731,6 +731,47 @@ def check_agent_files(base=None):
         out.append("RESULT: the Windows agent is up to date ( every file matches the repo SHA256SUMS )")
     out.append("( rigcontrol_agent.conf and your start-*.bat launchers are yours and are not compared )")
     return (1 if bad else 0), "\n".join(out)
+WIN_TOOL_FILES = {"rigtune": ("tools/rigtune/rigtune.py", "rigtune.py"), "py-nvtool": ("py-nvtool/py-nvtool.py", "py-nvtool.py")}
+def update_win_tool(tool, base=None):
+    """windows.tools.update rigtune | py-nvtool: downloads that one tool into the agent folder ( GitHub, or the dashboard server mirror when it sends its
+    address ), checks it against SHA256SUMS first and replaces the old file only when it matches. Nothing is restarted. ( returncode, text )"""
+    import hashlib, ssl, urllib.request
+    rel, name = WIN_TOOL_FILES[tool]
+    raw = base or "https://raw.githubusercontent.com/greenfirn/RigControl-public/main"
+    ctx = None
+    if base:
+        ca = MQTT_CA_FILE or r"C:\rigcontrol\ca.crt"
+        if not os.path.isfile(ca):
+            return 1, f"mirror update: {ca} is missing on this worker ( copy the server ca.crt there ), nothing was done"
+        ctx = ssl.create_default_context(cafile=ca)
+    def get(url, limit):
+        req = urllib.request.Request(url, headers={"User-Agent": "RigControl-agent-tool-update"})
+        with urllib.request.urlopen(req, timeout=60, context=ctx) as r:
+            return r.read(limit)
+    try:
+        sums = get(raw + "/SHA256SUMS", 5_000_000).decode("utf-8", "replace")
+        data = get(raw + "/" + rel, 5_000_000)
+    except Exception as e:
+        return 1, f"could not download {rel} from {'the dashboard server' if base else 'GitHub'} ( {e} ), nothing was changed"
+    want = ""
+    for line in sums.splitlines():
+        m = re.match(r"^([0-9a-fA-F]{64})\s+\*?(\S.*)$", line.strip())
+        if m and m.group(2).strip() == rel:
+            want = m.group(1).lower()
+    if not want:
+        return 1, f"{rel} is not in SHA256SUMS, nothing was changed"
+    if hashlib.sha256(data).hexdigest() != want and hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() != want:
+        return 1, f"{rel} does not match SHA256SUMS ( right after a push GitHub can serve an old copy for a moment ), nothing was changed"
+    dest = os.path.join(AGENT_DIR, name)
+    tmp = dest + ".new"
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, dest)
+    except Exception as e:
+        return 1, f"could not write {dest}: {e}"
+    log(f"[Update] {name} updated from {'the dashboard server mirror' if base else 'GitHub'}")
+    return 0, f"{name} updated in {AGENT_DIR} ( {len(data)} bytes, SHA256 matches ), nothing was restarted"
 def translate_linux_command(command):
     """The dashboard asks for logs / config with Ubuntu commands ( tail, journalctl, cat /etc/rigcontrol/..., df, ps ). Answer them from the
     Windows equivalents. None = not one of these, run it as usual. Otherwise ( returncode, output )"""
@@ -757,6 +798,9 @@ def translate_linux_command(command):
         if not MINER_CONTROL_AVAILABLE:
             return 1, "miner-control is not installed on this worker"
         return miner_control.update_miners(socket.gethostname(), m.group(1) == "1", [x for x in (m.group(2) or "").split(",") if x])
+    m = re.match(r"^windows\.tools\.update\s+(rigtune|py-nvtool)(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)
+    if m:
+        return update_win_tool(m.group(1).lower(), m.group(2))
     m = re.match(r"^windows\.agent\.check(?:\s+(https://[A-Za-z0-9.:_/-]+))?$", c, re.I)
     if m:
         return check_agent_files(m.group(1))

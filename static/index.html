@@ -1063,7 +1063,7 @@
                 <div class="input-help update-agent-gap" id="update-agent-groups"></div>
                 <div class="input-help update-agent-gap">Update = the selected workers, Update all = every worker the dashboard knows. Each worker gets the update for the agent it runs ( detected from what it reports ).</div>
                 <div class="update-agent-gap" id="update-agent-extra">
-                    <div class="input-help">Only update these on the Linux workers, with one ticked the agent itself is not updated:</div>
+                    <div class="input-help">Only update these ( rigtune and py-nvtool also on Windows workers, the rest on the Linux workers ), with one ticked the agent itself is not updated:</div>
                     <div class="update-agent-extra-row">
                     <label class="checkbox-label" title="Writes the miner scripts ( lib/ install, config and start scripts ) on the workers: Miner-scripts/write-script-files.sh. Restart the miner services afterwards.">
                         <input type="checkbox" id="update-agent-x-scripts"> <span class="checkbox-text">Miner scripts</span>
@@ -1080,10 +1080,10 @@
                     <label class="checkbox-label" title="Installs / updates the fan-curve script ( gpu_apply_fans.sh ), keeps your fan profiles.">
                         <input type="checkbox" id="update-agent-x-fan"> <span class="checkbox-text">Fan-curve</span>
                     </label>
-                    <label class="checkbox-label" title="Installs / updates rigtune ( tools/rigtune ) to /usr/local/bin/rigtune, the test option for overclocking profiles.">
+                    <label class="checkbox-label" title="Installs / updates rigtune ( tools/rigtune ) to /usr/local/bin/rigtune, the test option for overclocking profiles. On Windows workers rigtune.py in the agent folder is replaced.">
                         <input type="checkbox" id="update-agent-x-rigtune"> <span class="checkbox-text">rigtune</span>
                     </label>
-                    <label class="checkbox-label" title="Replaces /usr/sbin/py-nvtool with the repo copy ( same order as rigtune, --reset ), restarts fan-curve.service only if it is active.">
+                    <label class="checkbox-label" title="Replaces /usr/sbin/py-nvtool with the repo copy ( same order as rigtune, --reset ), restarts fan-curve.service only if it is active. On Windows workers py-nvtool.py in the agent folder is replaced.">
                         <input type="checkbox" id="update-agent-x-pynvtool"> <span class="checkbox-text">py-nvtool</span>
                     </label>
                     </div>

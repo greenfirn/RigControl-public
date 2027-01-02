@@ -5612,6 +5612,9 @@ def mirror_rewrite(command: str) -> str:
     for wcmd in ("windows.agent.update", "windows.agent.check"):
         if re.match(r"^" + re.escape(wcmd) + r"(\s|$)", command.strip()):   # the command itself, not windows.agent.update.log
             return wcmd + " " + base
+    mt = re.match(r"^(windows\.tools\.update\s+(?:rigtune|py-nvtool))$", command.strip())   # one tool into the agent folder
+    if mt:
+        return mt.group(1) + " " + base
     out = command.replace(MIRROR_RAW, base)
     pre = ('[ -f /etc/rigcontrol/ca.crt ] || { echo "mirror update: /etc/rigcontrol/ca.crt is missing on this worker ( copy the server ca.crt there ), nothing was done"; exit 1; }\n'
            f'export CURL_CA_BUNDLE=/etc/rigcontrol/ca.crt RIGCONTROL_RAW_BASE={base}/rigcontrol_agent/ubuntu RIGCONTROL_SUMS_URL={base}/SHA256SUMS '
@@ -5633,6 +5636,8 @@ def mirror_wants(command: str) -> bool:
         return False
     if re.match(r"^windows\.agent\.(update|check)(\s|$)", c.strip()):   # not windows.agent.update.log
         return " " not in c.strip()
+    if re.match(r"^windows\.tools\.update\s+(rigtune|py-nvtool)$", c.strip()):
+        return True
     return MIRROR_RAW in c
 def _probe_location(repo: str, branch: str) -> Tuple[bool, str]:
     """( private, error ): SHA256SUMS of a repo downloads without a token ( public ) or with the update location token ( private ), else the error text"""
